@@ -1,2 +1,2 @@
-{ "id": 6, "title": "Roundabout", "board": "circle", "shots": 3, "difficulty": "easy",
+{ "id": 6, "title": "Roundabout", "board": "octagon", "shots": 3, "difficulty": "easy",
   "discs": [{ "type": "white", "x": 112, "y": 172 }, { "type": "black", "x": 248, "y": 172 }] }

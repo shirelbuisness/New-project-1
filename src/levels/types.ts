@@ -1,6 +1,6 @@
 import type { Crate, Point, Puddle } from '../physics/world.ts';
 
-export type BoardName = 'square' | 'circle' | 'circle5' | 'hexagon' | 'hourglass';
+export type BoardName = 'square' | 'octagon' | 'circle' | 'circle5' | 'hexagon' | 'hourglass';
 
 export type DiscType = 'white' | 'black' | 'queen';
 

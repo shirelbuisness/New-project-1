@@ -17,6 +17,12 @@ export const BOARDS: Record<BoardName, BoardDef> = {
     pockets: pts([30, 30], [330, 30], [30, 450], [330, 450]),
     baseline: { y: 402, x1: 87, x2: 273 },
   },
+  // World 2: a rectangle with the corners cut off.
+  octagon: {
+    shape: poly([70, 0], [290, 0], [360, 70], [360, 410], [290, 480], [70, 480], [0, 410], [0, 70]),
+    pockets: pts([54, 54], [306, 54], [54, 426], [306, 426]),
+    baseline: { y: 402, x1: 108, x2: 252 },
+  },
   circle: {
     shape: { type: 'circle', x: 180, y: 240, r: 180 },
     pockets: pts([74, 134], [286, 134], [74, 346], [286, 346]),
