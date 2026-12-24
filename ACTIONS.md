@@ -5,3 +5,4 @@ Claude adds one line here after each push, deploy, deletion or external request:
 - 2026-12-24 | push: design doc for characters and 10 fixes, to claude/nifty-cannon-wdpt29 | waiting for approval
 - 2026-12-24 | push: design updated with Android and test version, to claude/nifty-cannon-wdpt29 | waiting for approval
 - 2026-12-24 | push: pilot with 8 levels and new look, to claude/nifty-cannon-wdpt29 | ok
+- 2026-12-24 | push: Android project and pilot documents, to claude/nifty-cannon-wdpt29 | ok
