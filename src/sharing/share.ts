@@ -1,4 +1,6 @@
 // Sends ready-made friendly text with a link. The player picks who gets it.
+import { Capacitor } from '@capacitor/core';
+import { Share } from '@capacitor/share';
 import { Character } from '../characters/character.ts';
 import { drawDisc, type Skin } from '../render/disc.ts';
 
@@ -13,6 +15,10 @@ export function whatsappUrl(text: string): string {
  * falls back to a plain WhatsApp link.
  */
 export async function shareText(text: string, picture: File | null): Promise<ShareOutcome> {
+  // Inside the Android app the web share sheet is missing: use the phone's own.
+  if (Capacitor.isNativePlatform()) {
+    try { await Share.share({ text }); return 'shared'; } catch { return 'cancelled'; }
+  }
   if (typeof navigator.share === 'function') {
     try {
       if (picture && navigator.canShare?.({ files: [picture], text })) await navigator.share({ files: [picture], text });

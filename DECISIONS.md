@@ -1,0 +1,24 @@
+# Decisions
+
+## Feel (tuned by numbers, not yet by hand on a phone)
+- Friction 230 units/s² plus 0.32 x speed; top speed 1350. A full shot crosses the board about 2.8 times (spec asked about 3).
+- Radii grown after screenshots showed tiny faces: disc 16→20, striker 22→26, king 27, pocket 24→28.
+- Slide sideways moves the striker; dragging down aims. Once aiming starts the striker is locked. Pulls under 16 units cancel.
+- Slow motion 0.5 s before the winning disc falls (the shot is simulated first on a copy).
+
+## Look (changed from spec section 3, at Shirel's request)
+- "Indian truck art toy box": deep peacock/indigo skies, marigold garland, rani-pink painted frame, ink outlines, one accessory per character.
+
+## Rules and scope
+- Striker falling in the same shot as the last disc still wins.
+- Level 1 "straight ahead" means striker, disc and pocket are on one line (there is no pocket straight up).
+- Pilot: 8 levels, 4 fixed characters (Rahul, Neha, Vikas, Sneha) instead of daily changing names; the queen has no name.
+- Daily, duel, rangoli, streaks: code kept, hidden in `src/features.ts`. Not tested. Today's target removed.
+- Duel rules are still the old ones (the queen alone decides). Fix before turning duel on.
+
+## Checker
+- Aim room needed: easy 3°, medium 2.5°, hard 2°. Difficulty bands: easy 0-40, medium 25-65, hard 45-90.
+
+## Technical
+- Own small service worker instead of vite-plugin-pwa (its dependencies had audit warnings).
+- Android app id `com.carromfaces.game`. It can never change after the first Play upload.

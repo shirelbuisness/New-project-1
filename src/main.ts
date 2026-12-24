@@ -1,5 +1,7 @@
 // Puts everything together: which level runs, what is saved, what is shared.
 import './ui/style.css';
+import { App } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import { mayShowBetweenLevels, showBetweenLevelsAd } from './ads/ads.ts';
 import { readEvents, record } from './analytics/analytics.ts';
 import { CAST } from './characters/cast.ts';
@@ -198,12 +200,16 @@ function onFail(m: Match, babyFell: boolean): void {
 
 // ---------- Sharing ----------
 
-const baseUrl = (): string => location.origin + location.pathname;
+// The address of the web version. The Android app has no address of its own,
+// so set VITE_PUBLIC_URL when building it (needs hosting, see MORNING.md).
+const baseUrl = (): string => import.meta.env.VITE_PUBLIC_URL || (Capacitor.isNativePlatform() ? '' : location.origin + location.pathname);
+/** Empty when there is no web address yet: then only the text is shared. */
+const linkTo = (link: GameLink): string => (baseUrl() ? encodeLink(baseUrl(), link) : '');
 const play = (): GameLink['play'] => (session.kind === 'daily' ? { type: 'daily', day: session.day } : { type: 'level', id: session.level.id });
 
 async function sendWin(m: Match, disc: number, name: string): Promise<void> {
   record('share_tapped', levelKey(), 'revenge');
-  const url = encodeLink(baseUrl(), { kind: 'revenge', play: play(), names: session.names, score: m.shotsUsed });
+  const url = linkTo({ kind: 'revenge', play: play(), names: session.names, score: m.shotsUsed });
   const text = session.kind === 'daily'
     ? `${dailyResult(dayLabel(session.day), m.shotsUsed, m.stars, currentDailyStreak(save, dayNumber()))}\n${url}`
     : `${name} fell in! 😂 Your turn\n${url}`;
@@ -218,7 +224,7 @@ async function picture(...args: Parameters<typeof makePicture>): Promise<File | 
 
 async function askFriend(): Promise<void> {
   record('share_tapped', levelKey(), 'help');
-  const url = encodeLink(baseUrl(), { kind: 'help', play: play(), names: session.names });
+  const url = linkTo({ kind: 'help', play: play(), names: session.names });
   const where = session.kind === 'daily' ? "today's daily challenge" : `level ${session.level.id}`;
   await shareText(`These discs are laughing at me 😅 Can you beat ${where}?\n${url}`, null);
 }
@@ -279,7 +285,15 @@ else startLevel(nextLevelId(save, LAST_LEVEL));
 game.run();
 void document.fonts.load('800 20px "Baloo 2"');
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+if (Capacitor.isNativePlatform()) {
+  // The phone's back button closes the map first, then leaves the app.
+  void App.addListener('backButton', () => {
+    if (!ui.isPageOpen()) void App.exitApp();
+    else if (game.match.status === 'playing') resume();
+    else startLevel(nextLevelId(save, LAST_LEVEL));
+  });
+}
+if (import.meta.env.PROD && !Capacitor.isNativePlatform() && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => void navigator.serviceWorker.register('./sw.js').catch(() => undefined));
 }
 // Lets the automated browser tests look inside.
