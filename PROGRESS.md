@@ -5,7 +5,7 @@
 - [x] 4 characters with memory, gang album, ghost line, sharing links, copy play data
 - [x] New "truck art" look, icons, offline
 - [x] Android project (Capacitor) in `android/`
-- [ ] Build the APK: needs the Android SDK from `dl.google.com` (blocked in this environment)
+- [ ] Build the APK: network is open (environment "Carrom Faces"); waiting for Shirel to approve the Android SDK licence terms. Do not accept them without that.
 - [ ] Test on a real phone (Shirel)
 - [ ] Test with 20 people: `docs/TEST_GUIDE.md`
 
