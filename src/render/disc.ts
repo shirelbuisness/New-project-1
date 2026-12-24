@@ -2,15 +2,16 @@
 // reused, so only the faces are drawn on every frame.
 import type { Character } from '../characters/character.ts';
 import { drawFace, type FaceColors } from './face.ts';
-import { drawHat, type HatName } from './hats.ts';
+import { drawGear, drawHat, type Gear, type HatName } from './hats.ts';
 
 export type Skin = 'white' | 'black' | 'queen' | 'striker';
 
+const INK = '#2a0f2e';
 const SKINS: Record<Skin, { top: string; side: string; shine: string; edge: string; face: FaceColors }> = {
-  white: { top: '#fffaf0', side: '#b9ab8a', shine: '#ffffff', edge: '#efe6d2', face: { line: '#1c1512', lid: '#efe6d2' } },
-  black: { top: '#3a322e', side: '#0f0c0a', shine: '#9c938e', edge: '#2a2320', face: { line: '#ffffff', lid: '#3a322e' } },
-  queen: { top: '#ff3b30', side: '#9d100a', shine: '#ffb3a6', edge: '#ee2c22', face: { line: '#1c1512', lid: '#ff3b30' } },
-  striker: { top: '#1fd1c0', side: '#0b766c', shine: '#a6fff4', edge: '#17b9a9', face: { line: '#073f3a', lid: '#1fd1c0' } },
+  white: { top: '#fff7e8', side: '#d9a86a', shine: '#ffffff', edge: '#ffe7c2', face: { line: '#2a0f2e', lid: '#ffe7c2' } },
+  black: { top: '#4a3a78', side: '#211646', shine: '#b9a6f2', edge: '#35285c', face: { line: '#ffffff', lid: '#4a3a78' } },
+  queen: { top: '#ff3355', side: '#a3073b', shine: '#ffc1b0', edge: '#f01c4c', face: { line: '#2a0f2e', lid: '#ff3355' } },
+  striker: { top: '#19e0c4', side: '#067a78', shine: '#d2fff5', edge: '#0fc3ae', face: { line: '#063f3d', lid: '#19e0c4' } },
 };
 
 /** Thickness of the disc and how high its face floats, relative to radius. */
@@ -30,11 +31,15 @@ function sprite(skin: Skin, r: number): HTMLCanvasElement {
   const s = SKINS[skin];
   c.translate(r * 1.5, r * 1.5);
   c.scale(r, r);
-  c.fillStyle = s.side;
-  c.beginPath();
-  c.arc(0, THICK - LIFT, 1, 0, Math.PI);
-  c.arc(0, -LIFT, 1, Math.PI, 0);
-  c.fill();
+  const body = (grow: number, color: string): void => {
+    c.fillStyle = color;
+    c.beginPath();
+    c.arc(0, THICK - LIFT, 1 + grow, 0, Math.PI);
+    c.arc(0, -LIFT, 1 + grow, Math.PI, 0);
+    c.fill();
+  };
+  body(0.13, INK);
+  body(0, s.side);
   c.translate(0, -LIFT);
   const g = c.createRadialGradient(-0.34, -0.46, 0.04, -0.1, -0.12, 1.12);
   g.addColorStop(0, s.shine);
@@ -45,6 +50,9 @@ function sprite(skin: Skin, r: number): HTMLCanvasElement {
   c.beginPath();
   c.arc(0, 0, 1, 0, 7);
   c.fill();
+  c.strokeStyle = 'rgba(42,15,46,0.4)';
+  c.lineWidth = 0.05;
+  c.stroke();
   // The gloss highlight.
   c.fillStyle = 'rgba(255,255,255,0.5)';
   c.beginPath();
@@ -55,7 +63,7 @@ function sprite(skin: Skin, r: number): HTMLCanvasElement {
 }
 
 export function drawShadow(c: CanvasRenderingContext2D, x: number, y: number, r: number): void {
-  c.fillStyle = 'rgba(70,35,10,0.26)';
+  c.fillStyle = 'rgba(120,40,30,0.28)';
   c.beginPath();
   c.arc(x + r * 0.2, y + r * 0.42, r, 0, 7);
   c.fill();
@@ -68,6 +76,8 @@ export interface DiscPaint {
   king?: boolean;
   hat?: HatName | null;
   spin?: number;
+  /** The accessory that makes a character recognisable. */
+  gear?: Gear | null;
   alpha?: number;
 }
 
@@ -95,6 +105,7 @@ export function drawDisc(c: CanvasRenderingContext2D, p: DiscPaint, spriteR: num
   drawFace(c, ch, SKINS[p.skin].face, p.skin === 'striker');
   if (p.skin === 'queen' || p.king) crown(c, p.king ? 1.25 : 1);
   if (p.hat) drawHat(c, p.hat);
+  if (p.gear) drawGear(c, p.gear);
   if (panic > 0.05) shiverLines(c, panic);
   c.restore();
 }

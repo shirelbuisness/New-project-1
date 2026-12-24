@@ -1,7 +1,8 @@
 // Short-lived effects: confetti, rings, trails, big words and speech bubbles.
 // All positions are in board units.
-const CONFETTI = ['#ff3b30', '#ffc21a', '#1fd1c0', '#ff2f92', '#ffffff'];
+const CONFETTI = ['#ffb000', '#ff7a00', '#19e0c4', '#ff3d81', '#ffffff'];
 const MAX_BITS = 90;
+const BUBBLE_SECONDS = 1.9;
 
 interface Bit { x: number; y: number; vx: number; vy: number; a: number; va: number; life: number; color: string }
 interface Ring { x: number; y: number; age: number; gold: boolean }
@@ -37,7 +38,7 @@ export class Effects {
     this.words = [{ text, x: 180, y, age: 0, life, size, color }];
   }
 
-  bubble(text: string, x: number, y: number): void { this.bubbles.push({ text, x, y, age: 0 }); }
+  bubble(text: string, x: number, y: number): void { this.bubbles = []; this.bubbles.push({ text, x, y, age: 0 }); }
   trail(x: number, y: number, r: number, color: string): void {
     if (this.trails.length < 70) this.trails.push({ x, y, r, color, age: 0 });
   }
@@ -51,7 +52,7 @@ export class Effects {
     for (const list of [this.rings, this.words, this.bubbles, this.trails, this.zeds]) for (const e of list) e.age += dt;
     this.rings = this.rings.filter((r) => r.age < 0.55);
     this.words = this.words.filter((w) => w.age < w.life);
-    this.bubbles = this.bubbles.filter((b) => b.age < 0.95);
+    this.bubbles = this.bubbles.filter((b) => b.age < BUBBLE_SECONDS);
     this.trails = this.trails.filter((t) => t.age < 0.22);
     this.zeds = this.zeds.filter((z) => z.age < 1.6);
   }
@@ -122,7 +123,7 @@ export class Effects {
 function drawBubble(c: CanvasRenderingContext2D, b: Bubble): void {
   const pop = Math.min(1, b.age / 0.12);
   c.save();
-  c.globalAlpha = Math.min(1, (0.95 - b.age) * 6);
+  c.globalAlpha = Math.min(1, (BUBBLE_SECONDS - b.age) * 6);
   c.font = '800 17px "Baloo 2"';
   const w = c.measureText(b.text).width + 22;
   // Keep the bubble on the board.

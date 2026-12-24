@@ -49,3 +49,36 @@ export function drawHat(c: CanvasRenderingContext2D, hat: HatName): void {
   }
   c.restore();
 }
+
+/** One small accessory per character. */
+export type Gear = 'tuft' | 'band' | 'quiff' | 'nightcap';
+
+export function drawGear(c: CanvasRenderingContext2D, gear: Gear): void {
+  c.save();
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
+  c.strokeStyle = '#2a0f2e';
+  c.lineWidth = 0.09;
+  if (gear === 'tuft') { // Rahul: three nervous hairs
+    c.lineWidth = 0.15;
+    for (const [x, h] of [[-0.24, -1.4], [0, -1.58], [0.24, -1.38]]) {
+      c.beginPath(); c.moveTo(x * 0.5, -0.92); c.quadraticCurveTo(x * 0.6, -1.3, x * 1.5, h); c.stroke();
+    }
+  } else if (gear === 'band') { // Neha: a fighter's headband
+    c.fillStyle = '#2fbf71';
+    c.beginPath(); c.moveTo(-0.93, -0.5); c.quadraticCurveTo(0, -1.08, 0.93, -0.5);
+    c.lineTo(0.82, -0.72); c.quadraticCurveTo(0, -1.34, -0.82, -0.72); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(0.9, -0.62); c.lineTo(1.34, -0.82); c.lineTo(1.18, -0.48); c.closePath(); c.fill(); c.stroke();
+  } else if (gear === 'quiff') { // Vikas: very proud hair
+    c.fillStyle = '#ffb000';
+    c.beginPath(); c.moveTo(-0.6, -0.78); c.bezierCurveTo(-0.8, -1.55, 0.1, -1.7, 0.75, -1.45);
+    c.bezierCurveTo(0.4, -1.3, 0.72, -1.05, 0.55, -0.82); c.quadraticCurveTo(0, -1.0, -0.6, -0.78); c.fill(); c.stroke();
+  } else { // Sneha: a sleeping cap
+    c.fillStyle = '#ff7ab8';
+    c.beginPath(); c.moveTo(-0.72, -0.68); c.quadraticCurveTo(-0.3, -1.68, 0.5, -1.35);
+    c.quadraticCurveTo(1.05, -1.1, 1.14, -0.6); c.quadraticCurveTo(0.8, -0.98, 0.66, -0.76);
+    c.quadraticCurveTo(0, -1.08, -0.72, -0.68); c.fill(); c.stroke();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(1.14, -0.52, 0.18, 0, 7); c.fill(); c.stroke();
+  }
+  c.restore();
+}

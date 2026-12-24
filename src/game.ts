@@ -1,5 +1,6 @@
 // The live game screen: touch input, the frame loop, and turning physics
 // events into reactions, sounds and effects. Rules live in rules/match.ts.
+import { CAST, type Moment } from './characters/cast.ts';
 import { Character } from './characters/character.ts';
 import { worldOf, type WorldDef } from './levels/worlds.ts';
 import type { LevelData } from './levels/types.ts';
@@ -26,6 +27,10 @@ export interface StartOptions {
   names: string[];
   /** Fixed short line instead of "2 more!", e.g. a score to beat. */
   intro?: string;
+  /** What a friend says at this moment. */
+  say(name: string, moment: Moment): string;
+  /** The previous try was lost: friends encourage instead of teasing. */
+  struggling?: boolean;
   superStriker?: boolean;
   hat?: HatName | null;
   /** Disc id of today's target. */
@@ -37,6 +42,8 @@ export interface StartOptions {
 
 export interface GameHooks {
   onFirstShot(): void;
+  /** A friend fell for good, or survived a shot that was aimed at them. */
+  onRemember(name: string, what: 'fell' | 'escaped'): void;
   onWin(m: Match, lastDisc: number): void;
   onFail(m: Match, babyFell: boolean): void;
   onDuelChange(duel: Duel): void;
@@ -82,6 +89,12 @@ export class Game {
   private time = 0;
   private introLeft = 0;
   private everShot = false;
+  private shake = 0;
+  private saidAim = new Set<number>();
+  private aimedDisc: number | null = null;
+  /** Where the last shot went, kept across retries of the same level. */
+  private ghost: { level: number; x: number; y: number; toX: number; toY: number } | null = null;
+  private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   private readonly canvas: HTMLCanvasElement;
   private readonly sound: Sound;
@@ -114,8 +127,25 @@ export class Game {
     this.celebrate = -1;
     this.everShot = false;
     this.introLeft = opt.intro ? 6 : 0;
+    this.shake = 0;
+    this.saidAim.clear();
+    this.aimedDisc = null;
+    if (this.ghost?.level !== opt.level.id) this.ghost = null;
     this.endPull();
     this.resize();
+    this.speak(this.randomNamed(), opt.struggling ? 'cheer' : 'hello');
+  }
+
+  private speak(id: number, moment: Moment): void {
+    const name = id ? this.opt.names[id - 1] : undefined;
+    if (!name) return;
+    const b = this.match.body(id);
+    this.fx.bubble(this.opt.say(name, moment), b.x, b.y - 16);
+  }
+
+  private randomNamed(): number {
+    const up = this.match.discs.filter((d) => this.opt.names[d.id - 1] && this.match.body(d.id).active);
+    return up.length ? up[Math.floor(Math.random() * up.length)].id : 0;
   }
 
   setDuel(duel: Duel): void { this.opt.duel = duel; }
@@ -239,11 +269,18 @@ export class Game {
 
   shoot(pullX: number, pullY: number): void {
     const shot = { x: this.match.striker.x, pullX, pullY };
+    const len = Math.sqrt(pullX * pullX + pullY * pullY);
+    if (len < MIN_PULL) return;
+    const s = this.match.striker;
+    const path = castAim(this.match.world.arena, this.match.world.bodies, s.x, s.y, s.r, -pullX / len, -pullY / len, STRIKER_ID);
+    const ghost = { level: this.opt.level.id, x: s.x, y: s.y, toX: path.x, toY: path.y };
     // Look ahead: play the same shot on a copy, so the game knows in advance
     // when to go into slow motion. Physics is exact, so the copy is never wrong.
     const future = this.match.clone();
     const ev: PhysicsEvent[] = [];
     if (!future.playShot(shot, ev) || !this.match.shoot(shot)) return;
+    this.ghost = ghost;
+    this.aimedDisc = path.hitId;
     this.willWin = !this.opt.duel && future.status === 'won';
     const falls = ev.filter((e) => e.type === 'pocket' && e.id !== STRIKER_ID);
     this.slowAt = this.willWin ? Math.max(0, falls[falls.length - 1].t - SLOW_SECONDS * SLOW_SPEED * 0.75) : -1;
@@ -294,6 +331,7 @@ export class Game {
     this.updateAiming(dt);
     this.updateCharacters(dt);
     this.fx.update(dt * (speed < 1 ? 0.5 : 1));
+    this.shake = Math.max(0, this.shake - dt * 30);
     for (const f of this.falling) f.age += dt;
     this.falling = this.falling.filter((f) => f.age < 0.85);
     if (this.celebrate >= 0) this.celebrate += dt;
@@ -320,6 +358,10 @@ export class Game {
     const power = pullPower(this.pull.len);
     this.sound.squeal(awake && power > 0.7 ? (power - 0.7) / 0.3 : 0, id ? this.pitch(id) : 1);
     if (id === null) return;
+    if (this.aimedFor === 0 && awake && !this.saidAim.has(id) && this.opt.names[id - 1]) {
+      this.saidAim.add(id);
+      this.speak(id, 'aimed');
+    }
     this.aimedFor += dt;
     if (this.match.discs[id - 1].shy && !this.shyUsed && this.aimedFor > SHY_SECONDS) {
       this.shyUsed = true;
@@ -381,6 +423,7 @@ export class Game {
         const k = Math.min(1, e.speed / 700);
         this.sound.clack(k);
         if (k > 0.35) this.vibrate(12);
+        if (k > 0.55) this.shake = Math.max(this.shake, 6 * k);
         const a = this.match.body(e.a), b = this.match.body(e.b);
         for (const id of [e.a, e.b]) {
           this.chars[id].bump(b.x - a.x, b.y - a.y, 0.1 + 0.32 * k);
@@ -413,6 +456,12 @@ export class Game {
       return;
     }
     this.sound.waaah(this.pitch(id));
+    this.shake = 9;
+    const name = this.opt.names[id - 1];
+    if (name && this.match.discs[id - 1].lives === 0) {
+      this.hooks.onRemember(name, 'fell');
+      this.fx.bubble(this.opt.say(name, 'fell'), Math.max(70, Math.min(290, p.x)), p.y + 90);
+    }
     if (this.match.discs[id - 1].baby) {
       this.fx.word('OH NO!', 118, 62, '#6a22c9');
       return;
@@ -452,7 +501,15 @@ export class Game {
         if (i < 3) this.sound.giggle(this.pitch(d.id), i * 0.09);
       });
       const loud = standing[Math.floor(Math.random() * standing.length)];
-      if (loud) this.fx.bubble(taunts[m.shotsUsed % taunts.length], m.body(loud.id).x, m.body(loud.id).y - 12);
+      if (loud && !this.aimedDisc) this.fx.bubble(taunts[m.shotsUsed % taunts.length], m.body(loud.id).x, m.body(loud.id).y - 12);
+    }
+    const aimed = this.aimedDisc;
+    if (aimed && this.match.body(aimed).active && !r.pocketed.includes(aimed) && m.status === 'playing') {
+      const name = this.opt.names[aimed - 1];
+      if (name) {
+        this.hooks.onRemember(name, 'escaped');
+        this.speak(aimed, 'missed');
+      }
     }
     // Stopped right next to a pocket: phew!
     for (const d of standing) {
@@ -504,8 +561,10 @@ export class Game {
     c.save();
     c.translate(l.boardX, l.boardY);
     c.scale(l.unit, l.unit);
+    if (this.shake > 0 && !this.calm) c.translate(Math.sin(this.time * 90) * this.shake, Math.cos(this.time * 77) * this.shake);
     const ratio = l.dpr * l.unit;
     this.fx.drawUnder(c);
+    if (this.ghost && !m.shooting && !this.finished) this.drawGhost(c);
     if (this.aim) this.drawAim(c);
     for (const f of this.falling) this.drawFalling(c, f, ratio);
 
@@ -525,7 +584,7 @@ export class Game {
       }
       drawDisc(c, {
         skin: this.skin(id), x: b.x, y, r: b.r, ch: this.chars[id],
-        king: id > 0 && m.discs[id - 1].king, hat: id === STRIKER_ID ? this.opt.hat : null,
+        king: id > 0 && m.discs[id - 1].king, gear: CAST[this.opt.names[id - 1]]?.gear, hat: id === STRIKER_ID ? this.opt.hat : null,
       }, b.r * ratio);
       if (id === STRIKER_ID && this.opt.superStriker) this.drawSuperGlow(c, b.x, b.y, b.r);
     }
@@ -552,6 +611,20 @@ export class Game {
     };
   }
 
+  /** The previous shot, as a faint trail to learn from. */
+  private drawGhost(c: CanvasRenderingContext2D): void {
+    const g = this.ghost!;
+    c.strokeStyle = 'rgba(90,40,130,0.34)';
+    c.lineWidth = 5;
+    c.lineCap = 'round';
+    c.setLineDash([2, 13]);
+    c.beginPath(); c.moveTo(g.x, g.y); c.lineTo(g.toX, g.toY); c.stroke();
+    c.setLineDash([5, 6]);
+    c.lineWidth = 2.5;
+    c.beginPath(); c.arc(g.toX, g.toY, STRIKER_R - 2, 0, 7); c.stroke();
+    c.setLineDash([]);
+  }
+
   private drawAim(c: CanvasRenderingContext2D): void {
     const s = this.match.striker, a = this.aim!;
     const { x1, x2, y } = this.match.board.baseline;
@@ -562,7 +635,7 @@ export class Game {
     c.lineWidth = 6 - 2 * power;
     c.lineCap = 'round';
     c.lineJoin = 'round';
-    c.strokeStyle = '#e0352b';
+    c.strokeStyle = '#e8246f';
     c.beginPath(); c.moveTo(x1, y); c.lineTo(bx, by); c.lineTo(x2, y); c.stroke();
     // Dotted path, up to the first wall or disc only.
     const dx = a.x - s.x, dy = a.y - s.y, len = Math.sqrt(dx * dx + dy * dy);

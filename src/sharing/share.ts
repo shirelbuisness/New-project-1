@@ -40,7 +40,7 @@ export async function makePicture(skin: Skin, name: string, king: boolean): Prom
   const c = canvas.getContext('2d');
   if (!c) return null;
   const g = c.createLinearGradient(0, 0, 0, size);
-  g.addColorStop(0, '#6a22c9'); g.addColorStop(0.55, '#c6237f'); g.addColorStop(1, '#ff7a2f');
+  g.addColorStop(0, '#0f8b8d'); g.addColorStop(0.55, '#0a5a72'); g.addColorStop(1, '#1b2a5e');
   c.fillStyle = g;
   c.fillRect(0, 0, size, size);
   c.fillStyle = 'rgba(255,255,255,0.07)';

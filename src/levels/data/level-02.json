@@ -1,0 +1,2 @@
+{ "id": 2, "title": "A little angle", "board": "square", "shots": 3, "difficulty": "easy",
+  "discs": [{ "type": "black", "x": 82, "y": 150 }] }

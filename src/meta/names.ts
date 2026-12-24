@@ -1,11 +1,8 @@
-// The one and only list of names. First names only: no surnames, gods,
+// The names on the discs (the friends in characters/cast.ts). First names only: no surnames, gods,
 // religious figures or celebrities. Someone from India should review it.
 import { seededShuffle } from './random.ts';
 
-export const NAMES = [
-  'Amit', 'Neha', 'Vikas', 'Sneha', 'Nikhil', 'Kavya', 'Rahul', 'Isha',
-  'Sahil', 'Riya', 'Aman', 'Simran', 'Farhan', 'Ayesha', 'Deepak', 'Ankit',
-];
+export const NAMES = ['Rahul', 'Neha', 'Vikas', 'Sneha'];
 
 /** How many different name sets exist. A set number travels inside links. */
 export const NAME_SETS = 1000;

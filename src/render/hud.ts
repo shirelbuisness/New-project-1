@@ -1,7 +1,7 @@
 // Level number in its segmented ring, the short line, stars and shots left.
 import type { Layout } from './layout.ts';
 
-const SEGMENTS = ['#ffd23f', '#1fd1c0', '#ff5a4f', '#7ee04a', '#ffd23f', '#1fd1c0', '#ff5a4f', '#7ee04a', '#ffd23f', '#1fd1c0'];
+const SEGMENTS = ['#ffb000', '#19e0c4', '#ff3d81', '#7ee04a', '#ffb000', '#19e0c4', '#ff3d81', '#7ee04a', '#ffb000', '#19e0c4'];
 
 export interface HudState {
   label: string;
@@ -22,14 +22,16 @@ export function drawHud(c: CanvasRenderingContext2D, l: Layout, s: HudState): vo
   c.scale(l.k, l.k);
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  c.fillStyle = '#3d1259';
-  c.beginPath(); c.arc(0, 0, 61, 0, 7); c.fill();
+  c.fillStyle = 'rgba(10,8,30,0.4)';
+  c.beginPath(); c.arc(0, 6, 63, 0, 7); c.fill();
+  c.fillStyle = '#2a0f2e';
+  c.beginPath(); c.arc(0, 0, 63, 0, 7); c.fill();
   c.lineWidth = 11;
   c.lineCap = 'round';
   const lit = s.progress * SEGMENTS.length;
   for (let i = 0; i < SEGMENTS.length; i++) {
     const a = -Math.PI / 2 + ((i + 0.5) / SEGMENTS.length) * Math.PI * 2;
-    c.strokeStyle = i < lit - 0.01 ? SEGMENTS[i] : '#7b4f98';
+    c.strokeStyle = i < lit - 0.01 ? SEGMENTS[i] : '#5b3a6e';
     c.beginPath(); c.arc(0, 0, 52, a - 0.17, a + 0.17); c.stroke();
   }
   c.fillStyle = '#fff';
@@ -38,9 +40,10 @@ export function drawHud(c: CanvasRenderingContext2D, l: Layout, s: HudState): vo
 
   c.font = '800 19px "Baloo 2"';
   const w = Math.max(120, c.measureText(s.line).width + 36);
-  c.fillStyle = '#fff';
-  c.beginPath(); c.roundRect(-w / 2, 53, w, 29, 14.5); c.fill();
-  c.fillStyle = '#5a1ea6';
+  c.fillStyle = '#ffb000';
+  c.beginPath(); c.roundRect(-w / 2, 52, w, 31, 10); c.fill();
+  c.lineWidth = 3; c.strokeStyle = '#2a0f2e'; c.stroke();
+  c.fillStyle = '#2a0f2e';
   c.fillText(s.line, 0, 69);
   c.restore();
 
@@ -51,11 +54,11 @@ export function drawHud(c: CanvasRenderingContext2D, l: Layout, s: HudState): vo
     c.save();
     c.translate((i - 1) * 52, 0);
     starPath(c, 19);
-    c.fillStyle = i < s.stars ? '#ffd23f' : '#8a2a6b';
+    c.fillStyle = i < s.stars ? '#ffc61a' : 'rgba(255,255,255,0.16)';
     c.fill();
     c.lineWidth = 3;
     c.lineJoin = 'round';
-    c.strokeStyle = '#5c1650';
+    c.strokeStyle = '#2a0f2e';
     c.stroke();
     c.restore();
   }
@@ -65,7 +68,7 @@ export function drawHud(c: CanvasRenderingContext2D, l: Layout, s: HudState): vo
     for (let i = 0; i < s.shotsTotal; i++) {
       const on = i < s.shotsLeft;
       c.globalAlpha = on ? 1 : 0.35;
-      c.fillStyle = on ? '#0b766c' : '#3d1259';
+      c.fillStyle = on ? '#0b766c' : '#2a0f2e';
       c.beginPath(); c.arc(x0 + i * gap, 37, 7.5, 0, 7); c.fill();
       if (on) { c.fillStyle = '#1fd1c0'; c.beginPath(); c.arc(x0 + i * gap, 34.5, 7.5, 0, 7); c.fill(); }
     }

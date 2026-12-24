@@ -1,0 +1,2 @@
+{ "id": 3, "title": "Two friends", "board": "square", "shots": 4, "difficulty": "easy",
+  "discs": [{ "type": "white", "x": 74, "y": 100 }, { "type": "black", "x": 286, "y": 100 }] }

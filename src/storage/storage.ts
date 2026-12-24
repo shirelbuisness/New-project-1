@@ -1,5 +1,6 @@
 // Saves progress on this device only. If storage is blocked (some in-app
 // browsers do that), the game still works but forgets when it is closed.
+import type { MemoryBook } from '../characters/memory.ts';
 import type { HatName } from '../render/hats.ts';
 
 const KEY = 'carrom-faces-v1';
@@ -23,12 +24,13 @@ export interface SaveData {
   /** The last day played, streak length, and recent days forgiven. */
   daily: { lastDay: number; streak: number; forgivenDay: number; results: Record<number, number> };
   seenTutorial: boolean;
+  memory: MemoryBook;
 }
 
 export function freshSave(): SaveData {
   return {
     stars: {}, fails: {}, bonus: [0, 0, 0, 0], bonusDay: {}, muted: false, vibration: true, hat: null,
-    winStreak: 0, superReady: false, daily: { lastDay: 0, streak: 0, forgivenDay: 0, results: {} }, seenTutorial: false,
+    winStreak: 0, superReady: false, daily: { lastDay: 0, streak: 0, forgivenDay: 0, results: {} }, seenTutorial: false, memory: {},
   };
 }
 

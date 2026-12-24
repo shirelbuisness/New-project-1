@@ -1,0 +1,3 @@
+{ "id": 4, "title": "Off the wall", "hint": "Try the wall!", "board": "square", "shots": 3, "difficulty": "medium",
+  "discs": [{ "type": "white", "x": 180, "y": 70 }],
+  "crates": [{ "x": 110, "y": 230, "w": 140, "h": 24 }] }

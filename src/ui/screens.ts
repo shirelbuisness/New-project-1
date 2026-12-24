@@ -3,6 +3,9 @@
 import { WORLDS } from '../levels/worlds.ts';
 import type { HatName } from '../render/hats.ts';
 import { drawRangoli } from '../render/rangoli.ts';
+import { CAST } from '../characters/cast.ts';
+import { recall, type MemoryBook } from '../characters/memory.ts';
+import { FEATURES } from '../features.ts';
 import { Character } from '../characters/character.ts';
 import { drawDisc } from '../render/disc.ts';
 import type { Duel, Side } from '../rules/duel.ts';
@@ -82,7 +85,7 @@ function openPage(title: string, onClose: () => void, ...content: (HTMLElement |
 }
 
 export interface MapActions {
-  close(): void; play(level: number): void; daily(): void; duel(): void; settings(): void;
+  close(): void; play(level: number): void; daily(): void; duel(): void; settings(): void; memory: MemoryBook;
 }
 
 export function showMap(save: SaveData, today: number, lastLevel: number, a: MapActions): void {
@@ -105,24 +108,45 @@ export function showMap(save: SaveData, today: number, lastLevel: number, a: Map
       }, String(id), stars > 0 && dots));
     }
     const missing = RANGOLI_POINTS - points;
+    if (!FEATURES.rangoli) return el('section', { class: 'gang' }, el('h2', {}, w.name), levels);
     return el('section', { class: 'world' }, canvas,
       el('h2', {}, w.name, el('small', {}, missing ? `${missing} more ${missing === 1 ? 'star' : 'stars'} to finish the rangoli` : 'Rangoli complete!')), levels);
   });
   openPage('Map', a.close,
     el('div', { class: 'modes' },
       el('button', { class: 'mode play', onclick: () => a.play(next) }, `Play level ${next}`),
-      el('button', { class: 'mode', onclick: a.daily }, 'Daily challenge',
+      FEATURES.daily && el('button', { class: 'mode', onclick: a.daily }, 'Daily challenge',
         el('small', {}, doneToday ? `Done today. Streak: ${streak}` : streak ? `Keep your streak of ${streak}` : 'New one every day')),
-      el('button', { class: 'mode', onclick: a.duel }, 'Duel', el('small', {}, '2 players, 1 phone')),
+      FEATURES.duel && el('button', { class: 'mode', onclick: a.duel }, 'Duel', el('small', {}, '2 players, 1 phone')),
       el('button', { class: 'mode', onclick: a.settings }, 'Settings', el('small', {}, 'Sound, hats, privacy')),
-      el('div', { class: 'mode' }, save.superReady ? 'Super striker!' : 'Super striker',
-        el('small', {}, save.superReady ? 'Ready for the next level' : `${toSuper} more first-try ${toSuper === 1 ? 'win' : 'wins'}`))),
-    ...worlds);
+      FEATURES.streaks && el('div', { class: 'mode' }, 'Super striker',
+        el('small', {}, save.superReady ? 'Ready for the next level' : `${toSuper} more first-try wins`))),
+    ...worlds, gang(a.memory));
+}
+
+function gang(book: MemoryBook): HTMLElement {
+  return el('section', { class: 'gang' }, el('h2', {}, 'The gang'), ...Object.entries(CAST).map(([name, friend]) => {
+    const canvas = el('canvas', { width: 140, height: 156 });
+    const ch = new Character();
+    ch.blink = 0;
+    const paint = canvas.getContext('2d')!;
+    paint.fillStyle = '#19e0c4';
+    paint.beginPath();
+    paint.arc(70, 82, 66, 0, 7);
+    paint.fill();
+    drawDisc(paint, { skin: name === 'Vikas' || name === 'Sneha' ? 'black' : 'white', x: 66, y: 98, r: 38, ch, gear: friend.gear }, 40);
+    const { fell, escaped } = recall(book, name);
+    return el('div', { class: 'pal' }, canvas, el('div', {}, `${name}, ${friend.trait}`,
+      el('small', {}, fell || escaped ? `Pocketed: ${fell}. Escaped: ${escaped}.` : 'Waiting to meet your striker.')));
+  }));
+
 }
 
 const HATS: { hat: HatName; world: number }[] = WORLDS.map((w, i) => ({ hat: w.hat, world: i }));
 
-export function showSettings(save: SaveData, a: { close(): void; sound(): void; vibration(): void; hat(h: HatName | null): void }): void {
+export function showSettings(save: SaveData, a: {
+  close(): void; sound(): void; vibration(): void; hat(h: HatName | null): void; data(): string;
+}): void {
   const row = (label: string, on: boolean, onclick: () => void): HTMLElement =>
     el('button', { class: 'row', role: 'switch', 'aria-checked': String(on), onclick }, label, el('span', { class: 'switch' }));
   const hats = el('div', { class: 'hats' });
@@ -142,8 +166,22 @@ export function showSettings(save: SaveData, a: { close(): void; sound(): void; 
     row('Vibration', save.vibration, a.vibration),
     el('div', { class: 'note', style: 'margin-bottom:12px' }, el('h2', {}, 'Hats'),
       el('p', {}, 'Finish the last level of a world to win its hat.'), hats),
+    el('button', { class: 'row', onclick: () => void copyData(a.data()) }, 'Copy play data'),
     el('div', { class: 'note' }, el('h2', {}, 'Privacy'),
       el('p', {}, 'Your progress and simple play counts stay on this device. We do not collect or send them.'),
       el('p', {}, 'Links you share contain only a level, a names set and a score. You choose who gets them.'),
       el('p', {}, 'The names on the discs are random. They are not taken from your contacts.')));
+}
+
+async function copyData(text: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('Copied. Paste it to whoever asked you to test.');
+  } catch {
+    // Some in-app browsers block the clipboard: show the text to copy by hand.
+    const box = el('textarea', { class: 'data', readonly: true, 'aria-label': 'Play data' });
+    box.value = text;
+    page?.append(box);
+    box.select();
+  }
 }

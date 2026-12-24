@@ -3,11 +3,11 @@
 export const BOARD_W = 360;
 export const BOARD_H = 480;
 
-export const DISC_R = 16;
-export const STRIKER_R = 22;
-export const KING_R = 22;
-export const BABY_R = 12;
-export const POCKET_R = 24;
+export const DISC_R = 20;
+export const STRIKER_R = 26;
+export const KING_R = 27;
+export const BABY_R = 14;
+export const POCKET_R = 28;
 
 export const DISC_MASS = 1;
 export const STRIKER_MASS = 2;

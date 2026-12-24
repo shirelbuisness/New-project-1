@@ -1,7 +1,10 @@
 // Puts everything together: which level runs, what is saved, what is shared.
 import './ui/style.css';
 import { mayShowBetweenLevels, showBetweenLevelsAd } from './ads/ads.ts';
-import { record } from './analytics/analytics.ts';
+import { readEvents, record } from './analytics/analytics.ts';
+import { CAST } from './characters/cast.ts';
+import { pickLine, remember } from './characters/memory.ts';
+import { FEATURES } from './features.ts';
 import { Game } from './game.ts';
 import { DUEL_BOARD } from './levels/duel-board.ts';
 import { getLevel, LEVELS } from './levels/index.ts';
@@ -10,10 +13,9 @@ import { WORLDS, worldOf } from './levels/worlds.ts';
 import { dailyLevel, dailyResult } from './meta/daily.ts';
 import { dayLabel, dayNumber } from './meta/day.ts';
 import { NAME_SETS, namesForSet } from './meta/names.ts';
-import { seeded } from './meta/random.ts';
 import { Duel } from './rules/duel.ts';
 import type { Match } from './rules/match.ts';
-import { currentDailyStreak, rangoliPoints, RANGOLI_POINTS, updateDailyStreak, updateWinStreak } from './rules/streaks.ts';
+import { currentDailyStreak, updateDailyStreak, updateWinStreak } from './rules/streaks.ts';
 import { decodeLink, encodeLink, type GameLink } from './sharing/links.ts';
 import { makePicture, shareText } from './sharing/share.ts';
 import { Sound } from './sound/sound.ts';
@@ -43,6 +45,7 @@ const levelKey = (): string => (session.kind === 'daily' ? 'daily' : session.kin
 
 const game = new Game(document.getElementById('game') as HTMLCanvasElement, sound, {
   onFirstShot() { save.seenTutorial = true; writeSave(save); },
+  onRemember(name, what) { remember(save.memory, name, what); writeSave(save); },
   onWin, onFail,
   onDuelChange(duel) { ui.showDuelBar(duel); if (duel.message) ui.toast(duel.message, 1900); },
   onDuelEnd(duel) {
@@ -63,7 +66,7 @@ function begin(next: Session): void {
   session = next;
   failedHere = false;
   superNow = false;
-  if (next.kind === 'level' && save.superReady) {
+  if (FEATURES.streaks && next.kind === 'level' && save.superReady) {
     save.superReady = false;
     superNow = true;
     writeSave(save);
@@ -77,13 +80,15 @@ function launch(): void {
   ui.hideSheet();
   ui.closePage();
   game.paused = false;
-  names = namesForSet(session.names, level.discs.length);
-  const targets = level.discs.map((d, i) => ({ d, id: i + 1 })).filter((t) => !t.d.baby && !t.d.sleeping);
-  targetId = session.kind === 'level' && targets.length > 1
-    ? targets[Math.floor(seeded(session.names * 31 + level.id)() * targets.length)].id : null;
+  // The queen keeps her crown to herself: friends are only on the other discs.
+  const gang = namesForSet(session.names, level.discs.length);
+  names = level.discs.map((d) => (d.type === 'queen' || d.baby ? '' : gang.shift() ?? ''));
+  targetId = null;
   const beat = session.link?.score;
   const tutorial = session.kind === 'level' && level.id === 1 && !save.stars[1];
   game.start({
+    say: (name, moment) => pickLine(name, moment, save.memory),
+    struggling: (save.fails[level.id] ?? 0) >= 3,
     level, names, targetId, tutorial, superStriker: superNow, hat: save.hat,
     label: session.kind === 'daily' ? 'Daily' : session.kind === 'duel' ? 'Duel' : String(level.id),
     intro: beat ? `Beat ${beat} ${beat === 1 ? 'shot' : 'shots'}!` : session.link?.kind === 'help' ? 'Your friend needs help!'
@@ -135,11 +140,10 @@ function onWin(m: Match, lastDisc: number): void {
       save.bonus[world]++;
       notes.push("Today's target first: +1 rangoli point!");
     }
-    updateWinStreak(save, true, !failedHere);
-    if (save.superReady) notes.push('3 first-try wins: super striker next!');
+    if (FEATURES.streaks) updateWinStreak(save, true, !failedHere);
     if (level.id === WORLDS[world].last && !save.hat) { save.hat = WORLDS[world].hat; notes.push('New hat for your striker!'); }
-    const missing = RANGOLI_POINTS - rangoliPoints(save, world);
-    if (!notes.length) notes.push(missing ? `${missing} more to finish the rangoli` : 'Rangoli complete!');
+    const friend = names[lastDisc - 1];
+    if (!notes.length && friend) notes.push(`${friend}: "${pickLine(friend, 'fell', save.memory)}"`);
   } else if (session.kind === 'daily') {
     if (session.day === dayNumber()) {
       updateDailyStreak(save, session.day);
@@ -152,7 +156,9 @@ function onWin(m: Match, lastDisc: number): void {
 
   const titles = ['Everybody in!', 'What a shot!', 'They never saw it coming!', 'Clean board!'];
   praise = (praise + 1 + Math.floor(Math.random() * (titles.length - 1))) % titles.length;
-  const name = names[lastDisc - 1];
+  // The last one down may have no name (the queen): share a friend who fell.
+  const shared = names[lastDisc - 1] ? lastDisc : m.fallen.find((id) => names[id - 1]) ?? lastDisc;
+  const name = names[shared - 1];
   const last = kind === 'level' && level.id === LAST_LEVEL;
   ui.showSheet({
     title: last ? 'You finished every level!' : titles[praise], text: notes.slice(0, 2).join('. '), stars,
@@ -160,7 +166,7 @@ function onWin(m: Match, lastDisc: number): void {
     buttons: [
       kind === 'level' && !last ? { label: 'Next', look: 'big', onclick: goNext }
         : { label: 'Map', look: 'big', onclick: openMap },
-      { label: session.kind === 'daily' ? 'Share result' : `Send to your ${name}`, look: 'turquoise', onclick: () => void sendWin(m, lastDisc, name) },
+      { label: name ? `Send to your ${name}` : 'Send to a friend', look: 'turquoise', onclick: () => void sendWin(m, shared, name ?? 'The Queen') },
     ],
   });
 }
@@ -178,7 +184,7 @@ function onFail(m: Match, babyFell: boolean): void {
   const key = session.kind === 'level' ? session.level.id : 0;
   save.fails[key] = (save.fails[key] ?? 0) + 1;
   failedHere = true;
-  if (session.kind === 'level') updateWinStreak(save, false, false);
+  if (FEATURES.streaks && session.kind === 'level') updateWinStreak(save, false, false);
   writeSave(save);
   record('level_fail', levelKey());
   const buttons: ui.SheetButton[] = [{ label: 'Retry', look: 'big', onclick: retry }];
@@ -226,7 +232,7 @@ function openMap(): void {
   ui.showMap(save, dayNumber(), LAST_LEVEL, {
     // Closing the map after a finished level moves on instead of getting stuck.
     close: () => { if (game.match.status === 'playing') resume(); else startLevel(nextLevelId(save, LAST_LEVEL)); },
-    play: startLevel, daily: () => void startDaily(), duel: startDuel, settings: openSettings,
+    play: startLevel, daily: () => void startDaily(), duel: startDuel, settings: openSettings, memory: save.memory,
   });
 }
 
@@ -241,6 +247,7 @@ function openSettings(): void {
     sound() { toggleMute(); openSettings(); },
     vibration() { save.vibration = game.vibration = !save.vibration; writeSave(save); openSettings(); },
     hat(h) { save.hat = h; writeSave(save); game.setHat(h); openSettings(); },
+    data: () => JSON.stringify({ stars: save.stars, friends: save.memory, events: readEvents() }),
   });
 }
 
@@ -266,7 +273,7 @@ if (link) {
   // Clean the address, so a refresh continues normally.
   history.replaceState(null, '', location.pathname + location.hash);
 }
-if (link?.play.type === 'daily') await startDaily(link.play.day, link);
+if (link?.play.type === 'daily' && FEATURES.daily) await startDaily(link.play.day, link);
 else if (link?.play.type === 'level') begin({ kind: 'level', level: getLevel(link.play.id), names: link.names, link });
 else startLevel(nextLevelId(save, LAST_LEVEL));
 game.run();
@@ -276,4 +283,4 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => void navigator.serviceWorker.register('./sw.js').catch(() => undefined));
 }
 // Lets the automated browser tests look inside.
-if (location.hash === '#test') Object.assign(window, { carrom: { game, save, sound, startLevel } });
+if (location.hash === '#test') Object.assign(window, { carrom: { game, save, sound, startLevel, cast: CAST } });
