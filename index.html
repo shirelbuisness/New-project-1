@@ -2,11 +2,17 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#6a22c9" />
+    <meta name="description" content="A funny carrom puzzle where the discs panic when you aim at them." />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
     <title>Carrom Faces</title>
   </head>
   <body>
-    <canvas id="game" width="390" height="844"></canvas>
+    <canvas id="game" aria-label="Carrom board. Drag down from the striker and release to shoot."></canvas>
+    <div id="ui"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

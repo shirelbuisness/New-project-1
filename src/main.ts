@@ -1,8 +1,279 @@
-import '@fontsource/baloo-2/latin-800.css';
-const ctx = (document.getElementById('game') as HTMLCanvasElement).getContext('2d')!;
-await document.fonts.load('800 32px "Baloo 2"');
-ctx.fillStyle = '#6a22c9';
-ctx.fillRect(0, 0, 390, 844);
-ctx.fillStyle = '#ffffff';
-ctx.font = '800 32px "Baloo 2"';
-ctx.fillText('Setup works', 100, 400);
+// Puts everything together: which level runs, what is saved, what is shared.
+import './ui/style.css';
+import { mayShowBetweenLevels, showBetweenLevelsAd } from './ads/ads.ts';
+import { record } from './analytics/analytics.ts';
+import { Game } from './game.ts';
+import { DUEL_BOARD } from './levels/duel-board.ts';
+import { getLevel, LEVELS } from './levels/index.ts';
+import type { LevelData } from './levels/types.ts';
+import { WORLDS, worldOf } from './levels/worlds.ts';
+import { dailyLevel, dailyResult } from './meta/daily.ts';
+import { dayLabel, dayNumber } from './meta/day.ts';
+import { NAME_SETS, namesForSet } from './meta/names.ts';
+import { seeded } from './meta/random.ts';
+import { Duel } from './rules/duel.ts';
+import type { Match } from './rules/match.ts';
+import { currentDailyStreak, rangoliPoints, RANGOLI_POINTS, updateDailyStreak, updateWinStreak } from './rules/streaks.ts';
+import { decodeLink, encodeLink, type GameLink } from './sharing/links.ts';
+import { makePicture, shareText } from './sharing/share.ts';
+import { Sound } from './sound/sound.ts';
+import { loadSave, nextLevelId, writeSave } from './storage/storage.ts';
+import * as ui from './ui/screens.ts';
+
+type Session =
+  | { kind: 'level'; level: LevelData; names: number; link: GameLink | null }
+  | { kind: 'daily'; level: LevelData; names: number; day: number; link: GameLink | null }
+  | { kind: 'duel'; level: LevelData; names: number; link: null };
+
+const LAST_LEVEL = LEVELS[LEVELS.length - 1].id;
+const save = loadSave();
+const sound = new Sound();
+sound.setMuted(save.muted);
+
+let session: Session;
+let failedHere = false;
+let superNow = false;
+let names: string[] = [];
+let targetId: number | null = null;
+/** Which way of praising came last, so it does not repeat. */
+let praise = 0;
+
+const todaysNames = (): number => dayNumber() % NAME_SETS;
+const levelKey = (): string => (session.kind === 'daily' ? 'daily' : session.kind === 'duel' ? 'duel' : String(session.level.id));
+
+const game = new Game(document.getElementById('game') as HTMLCanvasElement, sound, {
+  onFirstShot() { save.seenTutorial = true; writeSave(save); },
+  onWin, onFail,
+  onDuelChange(duel) { ui.showDuelBar(duel); if (duel.message) ui.toast(duel.message, 1900); },
+  onDuelEnd(duel) {
+    record('level_win', 'duel');
+    ui.showDuelBar(null);
+    ui.showSheet({
+      title: duel.winner === 'tie' ? 'It is a tie!' : `${duel.winner === 'white' ? 'White' : 'Black'} wins!`,
+      text: `White ${duel.total('white')}, Black ${duel.total('black')}`,
+      buttons: [{ label: 'Rematch', look: 'big', onclick: startDuel }, { label: 'Map', onclick: openMap }],
+    });
+  },
+});
+game.vibration = save.vibration;
+
+// ---------- Starting ----------
+
+function begin(next: Session): void {
+  session = next;
+  failedHere = false;
+  superNow = false;
+  if (next.kind === 'level' && save.superReady) {
+    save.superReady = false;
+    superNow = true;
+    writeSave(save);
+  }
+  launch();
+}
+
+/** Starts (or restarts) the current session. */
+function launch(): void {
+  const { level } = session;
+  ui.hideSheet();
+  ui.closePage();
+  game.paused = false;
+  names = namesForSet(session.names, level.discs.length);
+  const targets = level.discs.map((d, i) => ({ d, id: i + 1 })).filter((t) => !t.d.baby && !t.d.sleeping);
+  targetId = session.kind === 'level' && targets.length > 1
+    ? targets[Math.floor(seeded(session.names * 31 + level.id)() * targets.length)].id : null;
+  const beat = session.link?.score;
+  const tutorial = session.kind === 'level' && level.id === 1 && !save.stars[1];
+  game.start({
+    level, names, targetId, tutorial, superStriker: superNow, hat: save.hat,
+    label: session.kind === 'daily' ? 'Daily' : session.kind === 'duel' ? 'Duel' : String(level.id),
+    intro: beat ? `Beat ${beat} ${beat === 1 ? 'shot' : 'shots'}!` : session.link?.kind === 'help' ? 'Your friend needs help!'
+      : superNow ? 'Super striker!' : level.hint,
+    world: session.kind === 'level' ? worldOf(level.id) : WORLDS[session.level.id % WORLDS.length],
+  });
+  ui.showDuelBar(null);
+  record('level_start', levelKey());
+}
+
+function startLevel(id: number): void { begin({ kind: 'level', level: getLevel(id), names: todaysNames(), link: null }); }
+
+async function startDaily(day = dayNumber(), link: GameLink | null = null): Promise<void> {
+  const level = await dailyLevel(day);
+  begin({ kind: 'daily', level, day, names: link?.names ?? day % NAME_SETS, link });
+}
+
+function startDuel(): void {
+  session = { kind: 'duel', level: DUEL_BOARD, names: todaysNames(), link: null };
+  launch();
+  const duel = new Duel(game.match);
+  game.setDuel(duel);
+  ui.showDuelBar(duel);
+}
+
+function retry(): void {
+  record('level_retry', levelKey());
+  launch();
+}
+
+// ---------- Ending ----------
+
+function onWin(m: Match, lastDisc: number): void {
+  const { kind, level } = session;
+  const stars = m.stars;
+  record('level_win', levelKey(), `${stars} stars, ${m.shotsUsed} shots`);
+  const notes: string[] = [];
+  const beat = session.link?.score;
+  if (beat) {
+    notes.push(m.shotsUsed < beat ? `You beat ${beat} ${beat === 1 ? 'shot' : 'shots'} with ${m.shotsUsed}!`
+      : m.shotsUsed === beat ? `Same score: ${beat}` : `The score to beat was ${beat}. You needed ${m.shotsUsed}`);
+  }
+  if (kind === 'level') {
+    save.stars[level.id] = Math.max(save.stars[level.id] ?? 0, stars);
+    save.fails[level.id] = 0;
+    const world = WORLDS.indexOf(worldOf(level.id));
+    if (targetId !== null && m.fallen[0] === targetId && save.bonusDay[level.id] !== dayNumber()) {
+      save.bonusDay[level.id] = dayNumber();
+      save.bonus[world]++;
+      notes.push("Today's target first: +1 rangoli point!");
+    }
+    updateWinStreak(save, true, !failedHere);
+    if (save.superReady) notes.push('3 first-try wins: super striker next!');
+    if (level.id === WORLDS[world].last && !save.hat) { save.hat = WORLDS[world].hat; notes.push('New hat for your striker!'); }
+    const missing = RANGOLI_POINTS - rangoliPoints(save, world);
+    if (!notes.length) notes.push(missing ? `${missing} more to finish the rangoli` : 'Rangoli complete!');
+  } else if (session.kind === 'daily') {
+    if (session.day === dayNumber()) {
+      updateDailyStreak(save, session.day);
+      const best = save.daily.results[session.day];
+      save.daily.results = { [session.day]: best ? Math.min(best, m.shotsUsed) : m.shotsUsed };
+    }
+    if (!notes.length) notes.push(`Daily streak: ${currentDailyStreak(save, dayNumber())}`);
+  }
+  writeSave(save);
+
+  const titles = ['Everybody in!', 'What a shot!', 'They never saw it coming!', 'Clean board!'];
+  praise = (praise + 1 + Math.floor(Math.random() * (titles.length - 1))) % titles.length;
+  const name = names[lastDisc - 1];
+  const last = kind === 'level' && level.id === LAST_LEVEL;
+  ui.showSheet({
+    title: last ? 'You finished every level!' : titles[praise], text: notes.slice(0, 2).join('. '), stars,
+    onStar: (i) => sound.star(i),
+    buttons: [
+      kind === 'level' && !last ? { label: 'Next', look: 'big', onclick: goNext }
+        : { label: 'Map', look: 'big', onclick: openMap },
+      { label: session.kind === 'daily' ? 'Share result' : `Send to your ${name}`, look: 'turquoise', onclick: () => void sendWin(m, lastDisc, name) },
+    ],
+  });
+}
+
+function goNext(): void {
+  sound.tap();
+  const { level } = session;
+  // Someone who came by a link continues from their own progress.
+  const next = session.link ? nextLevelId(save, LAST_LEVEL) : level.id + 1;
+  if (mayShowBetweenLevels(level.id, false)) void showBetweenLevelsAd();
+  startLevel(next);
+}
+
+function onFail(m: Match, babyFell: boolean): void {
+  const key = session.kind === 'level' ? session.level.id : 0;
+  save.fails[key] = (save.fails[key] ?? 0) + 1;
+  failedHere = true;
+  if (session.kind === 'level') updateWinStreak(save, false, false);
+  writeSave(save);
+  record('level_fail', levelKey());
+  const buttons: ui.SheetButton[] = [{ label: 'Retry', look: 'big', onclick: retry }];
+  if (save.fails[key] >= 3) buttons.push({ label: 'Ask a friend', look: 'turquoise', onclick: () => void askFriend() });
+  ui.showSheet({
+    title: babyFell ? 'Not the baby!' : 'Almost!',
+    text: babyFell ? 'The little one must stay on the board' : `Only ${m.remaining} left`,
+    buttons,
+  });
+}
+
+// ---------- Sharing ----------
+
+const baseUrl = (): string => location.origin + location.pathname;
+const play = (): GameLink['play'] => (session.kind === 'daily' ? { type: 'daily', day: session.day } : { type: 'level', id: session.level.id });
+
+async function sendWin(m: Match, disc: number, name: string): Promise<void> {
+  record('share_tapped', levelKey(), 'revenge');
+  const url = encodeLink(baseUrl(), { kind: 'revenge', play: play(), names: session.names, score: m.shotsUsed });
+  const text = session.kind === 'daily'
+    ? `${dailyResult(dayLabel(session.day), m.shotsUsed, m.stars, currentDailyStreak(save, dayNumber()))}\n${url}`
+    : `${name} fell in! 😂 Your turn\n${url}`;
+  const d = m.discs[disc - 1];
+  await shareText(text, session.kind === 'daily' ? null : await picture(d.type, name, !!d.king));
+}
+
+async function picture(...args: Parameters<typeof makePicture>): Promise<File | null> {
+  // Pictures are only useful where the phone can share files.
+  return typeof navigator.canShare === 'function' ? makePicture(...args) : null;
+}
+
+async function askFriend(): Promise<void> {
+  record('share_tapped', levelKey(), 'help');
+  const url = encodeLink(baseUrl(), { kind: 'help', play: play(), names: session.names });
+  const where = session.kind === 'daily' ? "today's daily challenge" : `level ${session.level.id}`;
+  await shareText(`These discs are laughing at me 😅 Can you beat ${where}?\n${url}`, null);
+}
+
+// ---------- Map and settings ----------
+
+function openMap(): void {
+  sound.tap();
+  if (!game.paused && game.match.status === 'playing' && game.match.shotsUsed > 0) record('level_quit', levelKey());
+  game.pause();
+  ui.showMap(save, dayNumber(), LAST_LEVEL, {
+    // Closing the map after a finished level moves on instead of getting stuck.
+    close: () => { if (game.match.status === 'playing') resume(); else startLevel(nextLevelId(save, LAST_LEVEL)); },
+    play: startLevel, daily: () => void startDaily(), duel: startDuel, settings: openSettings,
+  });
+}
+
+function resume(): void {
+  ui.closePage();
+  game.paused = false;
+}
+
+function openSettings(): void {
+  ui.showSettings(save, {
+    close: openMap,
+    sound() { toggleMute(); openSettings(); },
+    vibration() { save.vibration = game.vibration = !save.vibration; writeSave(save); openSettings(); },
+    hat(h) { save.hat = h; writeSave(save); game.setHat(h); openSettings(); },
+  });
+}
+
+function toggleMute(): void {
+  save.muted = !save.muted;
+  writeSave(save);
+  sound.setMuted(save.muted);
+  if (!save.muted) { sound.unlock(); sound.pause(false); sound.tap(); }
+  ui.setMuteIcon(save.muted);
+}
+
+// ---------- Go ----------
+
+document.addEventListener('visibilitychange', () => sound.pause(document.hidden));
+// iOS ignores maximum-scale, so stop pinch zoom here too.
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+
+ui.showCorners(save.muted, toggleMute, openMap);
+record('session_start');
+const link = decodeLink(location.search, LAST_LEVEL);
+if (link) {
+  record('link_opened', link.play.type === 'level' ? String(link.play.id) : 'daily', link.kind);
+  // Clean the address, so a refresh continues normally.
+  history.replaceState(null, '', location.pathname + location.hash);
+}
+if (link?.play.type === 'daily') await startDaily(link.play.day, link);
+else if (link?.play.type === 'level') begin({ kind: 'level', level: getLevel(link.play.id), names: link.names, link });
+else startLevel(nextLevelId(save, LAST_LEVEL));
+game.run();
+void document.fonts.load('800 20px "Baloo 2"');
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => void navigator.serviceWorker.register('./sw.js').catch(() => undefined));
+}
+// Lets the automated browser tests look inside.
+if (location.hash === '#test') Object.assign(window, { carrom: { game, save, sound, startLevel } });

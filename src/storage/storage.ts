@@ -1,0 +1,54 @@
+// Saves progress on this device only. If storage is blocked (some in-app
+// browsers do that), the game still works but forgets when it is closed.
+import type { HatName } from '../render/hats.ts';
+
+const KEY = 'carrom-faces-v1';
+
+export interface SaveData {
+  /** Best stars per level id. */
+  stars: Record<number, number>;
+  /** Fails in a row per level id. */
+  fails: Record<number, number>;
+  /** Extra rangoli points per world, from today's target. */
+  bonus: number[];
+  /** The last day the bonus was given, per level id. */
+  bonusDay: Record<number, number>;
+  muted: boolean;
+  vibration: boolean;
+  hat: HatName | null;
+  /** First-try wins in a row. */
+  winStreak: number;
+  /** A super striker is waiting for the next level. */
+  superReady: boolean;
+  /** The last day played, streak length, and recent days forgiven. */
+  daily: { lastDay: number; streak: number; forgivenDay: number; results: Record<number, number> };
+  seenTutorial: boolean;
+}
+
+export function freshSave(): SaveData {
+  return {
+    stars: {}, fails: {}, bonus: [0, 0, 0, 0], bonusDay: {}, muted: false, vibration: true, hat: null,
+    winStreak: 0, superReady: false, daily: { lastDay: 0, streak: 0, forgivenDay: 0, results: {} }, seenTutorial: false,
+  };
+}
+
+export function loadSave(): SaveData {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const parsed: unknown = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') return { ...freshSave(), ...parsed };
+    }
+  } catch { /* blocked or damaged: start fresh */ }
+  return freshSave();
+}
+
+export function writeSave(data: SaveData): void {
+  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* keep playing without saving */ }
+}
+
+/** The first level not won yet (or the last level when all are won). */
+export function nextLevelId(data: SaveData, lastLevel: number): number {
+  for (let id = 1; id <= lastLevel; id++) if (!data.stars[id]) return id;
+  return lastLevel;
+}

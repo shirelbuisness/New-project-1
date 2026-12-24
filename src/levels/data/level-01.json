@@ -1,0 +1,9 @@
+{
+  "id": 1,
+  "title": "Hello, disc",
+  "board": "square",
+  "shots": 0,
+  "starShots": [2, 4],
+  "difficulty": "easy",
+  "discs": [{ "type": "white", "x": 300, "y": 104 }]
+}
