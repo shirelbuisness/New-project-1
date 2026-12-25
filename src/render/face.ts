@@ -219,8 +219,6 @@ function shock(c: CanvasRenderingContext2D, ch: Character): void {
 function french(c: CanvasRenderingContext2D, ch: Character, colors: FaceColors, shocked: boolean): void {
   const face = idleFace(ch.time);
   const line = colors.line;
-  // Pearl earrings.
-  for (const x of [-0.8, 0.8]) { oval(c, x, 0.16, 0.07, 0.07, '#fff', 0.035); oval(c, x, 0.31, 0.1, 0.1, '#fff', 0.035); }
   if (!shocked) { c.rotate(-0.12); c.translate(0, -0.05); } // chin well in the air
 
   const shut = !shocked && (face === 'smug' || face === 'yawn');
@@ -253,6 +251,9 @@ function french(c: CanvasRenderingContext2D, ch: Character, colors: FaceColors, 
   // A little turned-up nose, and the beauty spot.
   path(c, 'M -0.01 -0.04 Q 0.01 0.11 0.13 0.08 Q 0.1 0.17 -0.02 0.16', null, line, 0.055);
   oval(c, 0.4, 0.36, 0.035, 0.035, INK);
+
+  // The fan comes and goes: open over her mouth, folded at her side, or put away.
+  if (!shocked && (face === 'brow' || face === 'sideeye')) foldedFan(c);
 
   if (shocked) {
     oval(c, 0, 0.56, 0.17 + 0.07 * ch.fear, 0.21 + 0.09 * ch.fear, MOUTH, 0.05);
@@ -404,6 +405,16 @@ export function drawShout(c: CanvasRenderingContext2D, ch: Character, colors: Fa
   const y = -1.45 - Math.abs(Math.sin(ch.time * 14)) * 0.08;
   if (colors.style === 'french') words(c, 'ho ho!', x, y - 0.3, '#7b2ff0');
   else words(c, ch.mood === 'relieved' ? 'NYAH!' : 'HA HA!', x, y, '#e3124a');
+}
+
+function foldedFan(c: CanvasRenderingContext2D): void {
+  c.save();
+  c.translate(0.62, 0.62);
+  c.rotate(0.6);
+  path(c, 'M -0.09 -0.56 L 0.09 -0.56 L 0.05 0.34 L -0.05 0.34 Z', '#ff4f8b', INK, 0.055);
+  path(c, 'M -0.03 -0.54 L -0.01 0.3 M 0.04 -0.54 L 0.02 0.3', null, '#ffd23f', 0.028);
+  oval(c, 0, 0.32, 0.07, 0.07, '#ffd23f', 0.035);
+  c.restore();
 }
 
 /** A small shout above the face. */
