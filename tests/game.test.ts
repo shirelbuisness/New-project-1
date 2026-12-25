@@ -66,3 +66,17 @@ test('links round-trip and hold only play, names and score', () => {
 test('broken or out of range links are ignored', () => {
   for (const q of ['', '?l=99&n=1', '?l=2', '?l=2&n=-1', '?l=abc&n=1', '?n=5']) expect(decodeLink(q, 8)).toBeNull();
 });
+
+test('a foul brings a pocketed disc back and costs a shot', () => {
+  // The first disc is already down; then the striker dives into a corner.
+  const m = new Match(level({ shots: 3, discs: [{ type: 'white', x: 300, y: 104 }, { type: 'black', x: 80, y: 200 }] }));
+  m.discs[0].lives = 0;
+  m.fallen.push(1);
+  m.body(1).active = false;
+  m.placeStriker(252);
+  const r = m.playShot(toward(m, 344, 456, 120))!;
+  expect(r.strikerFell).toBe(true);
+  expect(m.remaining).toBe(2);
+  expect(m.body(1).active).toBe(true);
+  expect(m.shotsUsed).toBe(2);
+});

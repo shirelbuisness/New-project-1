@@ -25,12 +25,15 @@ export interface SaveData {
   daily: { lastDay: number; streak: number; forgivenDay: number; results: Record<number, number> };
   seenTutorial: boolean;
   memory: MemoryBook;
+  hearts: number;
+  /** A level with a heart on the line: leaving it half way also costs one. */
+  atRisk: number | null;
 }
 
 export function freshSave(): SaveData {
   return {
     stars: {}, fails: {}, bonus: [0, 0, 0, 0], bonusDay: {}, muted: false, vibration: true, hat: null,
-    winStreak: 0, superReady: false, daily: { lastDay: 0, streak: 0, forgivenDay: 0, results: {} }, seenTutorial: false, memory: {},
+    winStreak: 0, superReady: false, daily: { lastDay: 0, streak: 0, forgivenDay: 0, results: {} }, seenTutorial: false, memory: {}, hearts: 3, atRisk: null,
   };
 }
 

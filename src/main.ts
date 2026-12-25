@@ -15,6 +15,7 @@ import { WORLDS, worldOf } from './levels/worlds.ts';
 import { dailyLevel, dailyResult } from './meta/daily.ts';
 import { dayLabel, dayNumber } from './meta/day.ts';
 import { NAME_SETS, namesForLevel } from './meta/names.ts';
+import { atStake, loseHeart } from './meta/hearts.ts';
 import { Duel } from './rules/duel.ts';
 import type { Match } from './rules/match.ts';
 import { currentDailyStreak, updateDailyStreak, updateWinStreak } from './rules/streaks.ts';
@@ -47,6 +48,11 @@ const levelKey = (): string => (session.kind === 'daily' ? 'daily' : session.kin
 
 const game = new Game(document.getElementById('game') as HTMLCanvasElement, sound, {
   onFirstShot() { save.seenTutorial = true; writeSave(save); },
+  onShot() {
+    if (session.kind !== 'level' || save.atRisk !== null || !atStake(save, session.level.id)) return;
+    save.atRisk = session.level.id;
+    writeSave(save);
+  },
   onRemember(name, what) { remember(save.memory, name, what); writeSave(save); },
   onWin, onFail,
   onDuelChange(duel) { ui.showDuelBar(duel); if (duel.message) ui.toast(duel.message, 1900); },
@@ -78,10 +84,17 @@ function begin(next: Session): void {
 
 /** Starts (or restarts) the current session. */
 function launch(): void {
-  const { level } = session;
   ui.hideSheet();
   ui.closePage();
   game.paused = false;
+  // Leaving a level half way (restart, map, closing the game) costs a heart too.
+  if (save.atRisk !== null) {
+    const { restartAt } = loseHeart(save, save.atRisk);
+    writeSave(save);
+    ui.toast(restartAt ? 'Out of hearts! Back you go.' : 'That cost a heart', 2200);
+    if (restartAt) { session = { kind: 'level', level: getLevel(restartAt), names: todaysNames(), link: null }; }
+  }
+  const { level } = session;
   // The queen keeps her crown to herself: friends are only on the other discs.
   const gang = namesForLevel(level.id, level.discs.filter((d) => d.type !== 'queen' && !d.baby).length);
   names = level.discs.map((d) => (d.type === 'queen' || d.baby ? '' : gang.shift() ?? ''));
@@ -92,6 +105,7 @@ function launch(): void {
     say: (name, moment) => pickLine(name, moment, save.memory),
     struggling: (save.fails[level.id] ?? 0) >= 3,
     level, names, targetId, tutorial, superStriker: superNow, hat: save.hat,
+    hearts: session.kind === 'level' ? save.hearts : null,
     label: session.kind === 'daily' ? 'Daily' : session.kind === 'duel' ? 'Duel' : String(level.id),
     intro: beat ? `Beat ${beat} ${beat === 1 ? 'shot' : 'shots'}!` : session.link?.kind === 'help' ? 'Your friend needs help!'
       : superNow ? 'Super striker!' : level.hint,
@@ -136,6 +150,8 @@ function onWin(m: Match, lastDisc: number): void {
   if (kind === 'level') {
     save.stars[level.id] = Math.max(save.stars[level.id] ?? 0, stars);
     save.fails[level.id] = 0;
+    save.atRisk = null;
+    if (level.id === worldOf(level.id).last) save.hearts = 3;
     const world = WORLDS.indexOf(worldOf(level.id));
     if (targetId !== null && m.fallen[0] === targetId && save.bonusDay[level.id] !== dayNumber()) {
       save.bonusDay[level.id] = dayNumber();
@@ -187,13 +203,23 @@ function onFail(m: Match, babyFell: boolean): void {
   save.fails[key] = (save.fails[key] ?? 0) + 1;
   failedHere = true;
   if (FEATURES.streaks && session.kind === 'level') updateWinStreak(save, false, false);
+  const cost = session.kind === 'level' && atStake(save, key) ? loseHeart(save, key) : null;
   writeSave(save);
   record('level_fail', levelKey());
+  if (cost?.restartAt) {
+    const from = cost.restartAt;
+    ui.showSheet({
+      title: 'Out of hearts!', text: `Back to level ${from}. You get 3 new hearts.`,
+      buttons: [{ label: 'Start again', look: 'big', onclick: () => startLevel(from) }],
+    });
+    return;
+  }
   const buttons: ui.SheetButton[] = [{ label: 'Retry', look: 'big', onclick: retry }];
   if (save.fails[key] >= 3) buttons.push({ label: 'Ask a friend', look: 'turquoise', onclick: () => void askFriend() });
   ui.showSheet({
     title: babyFell ? 'Not the baby!' : 'Almost!',
-    text: babyFell ? 'The little one must stay on the board' : `Only ${m.remaining} left`,
+    text: (babyFell ? 'The little one must stay on the board' : `Only ${m.remaining} left`)
+      + (cost ? `. ${save.hearts === 1 ? 'Last heart!' : `${save.hearts} hearts left`}` : ''),
     buttons,
   });
 }

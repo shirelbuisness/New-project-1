@@ -1,1 +1,1 @@
-{"id":7,"title":"Her Majesty","hint":"Queen last = star","board":"octagon","shots":4,"difficulty":"medium","discs":[{"type":"queen","x":111,"y":173},{"type":"white","x":195,"y":170},{"type":"black","x":237,"y":250}],"crates":[{"x":114,"y":221,"w":61,"h":20}]}
+{"id":7,"title":"Her Majesty","hint":"Queen last = star","board":"octagon","shots":4,"difficulty":"medium","discs":[{"type":"queen","x":66,"y":184},{"type":"white","x":264,"y":187},{"type":"black","x":256,"y":263}],"crates":[{"x":81,"y":246,"w":86,"h":20}]}

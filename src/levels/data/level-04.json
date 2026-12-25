@@ -1,1 +1,1 @@
-{"id":4,"title":"Off the wall","hint":"Try the wall!","board":"square","shots":4,"difficulty":"medium","discs":[{"type":"white","x":240,"y":123},{"type":"black","x":58,"y":202}],"crates":[{"x":120,"y":214,"w":195,"h":24}]}
+{"id":4,"title":"Off the wall","hint":"Try the wall!","board":"square","shots":5,"difficulty":"medium","discs":[{"type":"white","x":240,"y":123},{"type":"black","x":58,"y":202}],"crates":[{"x":120,"y":214,"w":195,"h":24}]}

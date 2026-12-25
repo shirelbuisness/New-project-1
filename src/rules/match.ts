@@ -25,6 +25,8 @@ export interface ShotResult {
   pocketed: number[];
   strikerFell: boolean;
   returnedKings: number[];
+  /** The striker fell and was punished. */
+  fouled: boolean;
 }
 
 export class Match {
@@ -33,6 +35,7 @@ export class Match {
   world: World;
   discs: DiscInfo[];
   shotsUsed = 0;
+  fouls = 0;
   status: MatchStatus = 'playing';
   shooting = false;
   /** Target discs in the order they fell for good. */
@@ -137,6 +140,20 @@ export class Match {
     this.shooting = false;
     const strikerFell = !this.striker.active;
     const returnedKings: number[] = [];
+    // A foul, as in real carrom: the striker fell, so one disc comes back and a shot is lost.
+    let fouled = false;
+    if (strikerFell && this.status === 'playing' && this.level.shots > 0 && this.remaining > 0) {
+      fouled = true;
+      this.fouls++;
+      this.shotsUsed++;
+      const id = this.fallen.pop();
+      if (id !== undefined) {
+        const d = this.discs[id - 1];
+        d.lives = 1;
+        this.putBack(this.body(id), d.x, d.y);
+        returnedKings.push(id);
+      }
+    }
     // The king climbs back out once, to the spot where he started.
     for (const d of this.discs) {
       const b = this.body(d.id);
@@ -150,7 +167,7 @@ export class Match {
       else if (this.shotsLeft <= 0) this.status = 'lost';
     }
     this.placeStriker(this.strikerX);
-    return { pocketed: this.shotPocketed, strikerFell, returnedKings };
+    return { pocketed: this.shotPocketed, strikerFell, returnedKings, fouled };
   }
 
   /** Duel only: brings a pocketed disc back to its starting place. */
@@ -211,7 +228,8 @@ export class Match {
     }
     const hasQueen = this.discs.some((d) => d.type === 'queen' && !d.baby);
     const spare = shots - used;
-    return 1 + (spare >= 1 ? 1 : 0) + ((hasQueen ? queenLast : spare >= 2) ? 1 : 0);
+    // One star for winning, one for a shot to spare, one for the queen last (or no fouls).
+    return 1 + (spare >= 1 ? 1 : 0) + ((hasQueen ? queenLast : this.fouls === 0) ? 1 : 0);
   }
 
   /** The best star count still possible: shown at the bottom during play. */

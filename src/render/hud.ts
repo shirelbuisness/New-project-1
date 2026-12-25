@@ -14,6 +14,8 @@ export interface HudState {
   shotsLeft: number;
   shotsTotal: number;
   hideStars?: boolean;
+  /** Hearts left of three; null shows none. */
+  hearts?: number | null;
 }
 
 export function drawHud(c: CanvasRenderingContext2D, l: Layout, s: HudState): void {
@@ -60,6 +62,18 @@ export function drawHud(c: CanvasRenderingContext2D, l: Layout, s: HudState): vo
     c.lineJoin = 'round';
     c.strokeStyle = '#2a0f2e';
     c.stroke();
+    c.restore();
+  }
+  for (let i = 0; s.hearts != null && i < 3; i++) {
+    c.save();
+    c.translate(-166 + i * 27, 0);
+    const heart = new Path2D('M 0 11 C -20 -2 -9 -18 0 -6 C 9 -18 20 -2 0 11 Z');
+    c.fillStyle = i < s.hearts ? '#ff3d6e' : 'rgba(255,255,255,0.16)';
+    c.fill(heart);
+    c.lineWidth = 3;
+    c.lineJoin = 'round';
+    c.strokeStyle = '#2a0f2e';
+    c.stroke(heart);
     c.restore();
   }
   if (Number.isFinite(s.shotsLeft)) {

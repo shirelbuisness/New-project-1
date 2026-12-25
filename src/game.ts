@@ -38,10 +38,13 @@ export interface StartOptions {
   tutorial?: boolean;
   duel?: Duel | null;
   world?: WorldDef;
+  /** Hearts left, or nothing to hide them. */
+  hearts?: number | null;
 }
 
 export interface GameHooks {
   onFirstShot(): void;
+  onShot(): void;
   /** A friend fell for good, or survived a shot that was aimed at them. */
   onRemember(name: string, what: 'fell' | 'escaped'): void;
   onWin(m: Match, lastDisc: number): void;
@@ -127,6 +130,8 @@ export class Game {
     this.celebrate = -1;
     this.everShot = false;
     this.introLeft = opt.intro ? 6 : 0;
+    // On the last heart everyone has a good laugh at you first.
+    if (opt.hearts === 1) window.setTimeout(() => { for (const d of this.match.discs) this.chars[d.id].react('laughing', 1.8); }, 300);
     this.shake = 0;
     this.saidAim.clear();
     this.aimedDisc = null;
@@ -293,6 +298,7 @@ export class Game {
     this.sound.launch(power);
     this.chars[STRIKER_ID].bump(pullX, pullY, 0.15 + 0.25 * power);
     this.introLeft = 0;
+    this.hooks.onShot();
     if (!this.everShot) { this.everShot = true; this.hooks.onFirstShot(); }
   }
 
@@ -484,9 +490,11 @@ export class Game {
     for (const id of r.returnedKings) {
       this.chars[id].react('hit', 0.8);
       this.fx.bubble("I'm back!", m.body(id).x, m.body(id).y - 14);
+      if (r.fouled) this.chars[id].rest('calm');
       this.sound.boing();
       this.falling = this.falling.filter((f) => f.id !== id);
     }
+    if (r.fouled) { this.opt.intro = 'Foul! Shot lost'; this.introLeft = 2.5; }
     if (this.opt.duel) {
       this.opt.duel.afterShot(r);
       this.hooks.onDuelChange(this.opt.duel);
@@ -608,7 +616,7 @@ export class Game {
     return {
       label: this.opt.label, line, progress: 1 - m.remaining / total,
       stars: duel ? 0 : m.starsPossible,
-      shotsLeft: m.shotsLeft, shotsTotal: m.level.shots, hideStars: !!duel,
+      shotsLeft: m.shotsLeft, shotsTotal: m.level.shots, hideStars: !!duel, hearts: this.opt.hearts ?? null,
     };
   }
 
