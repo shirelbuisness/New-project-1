@@ -7,11 +7,13 @@ import { drawGear, drawHat, type Gear, type HatName } from './hats.ts';
 export type Skin = 'white' | 'black' | 'queen' | 'striker';
 
 const INK = '#2a0f2e';
+// The queen is the only white disc, so she stands out. The two ordinary kinds
+// are still called 'white' and 'black' in the level files (carrom's two sides).
 const SKINS: Record<Skin, { top: string; side: string; shine: string; edge: string; face: FaceColors }> = {
-  white: { top: '#fff7e8', side: '#d9a86a', shine: '#ffffff', edge: '#ffe7c2', face: { line: '#2a0f2e', lid: '#ffe7c2' } },
-  black: { top: '#4a3a78', side: '#211646', shine: '#b9a6f2', edge: '#35285c', face: { line: '#ffffff', lid: '#4a3a78' } },
-  queen: { top: '#ff3355', side: '#a3073b', shine: '#ffc1b0', edge: '#f01c4c', face: { line: '#2a0f2e', lid: '#ff3355' } },
-  striker: { top: '#19e0c4', side: '#067a78', shine: '#d2fff5', edge: '#0fc3ae', face: { line: '#063f3d', lid: '#19e0c4' } },
+  white: { top: '#ff4f8b', side: '#b3175a', shine: '#ffc9dc', edge: '#f23a7a', face: { line: '#2a0f2e', lid: '#f23a7a' } },
+  black: { top: '#2f6bff', side: '#17389c', shine: '#b9ceff', edge: '#2457e0', face: { line: '#ffffff', lid: '#2457e0' } },
+  queen: { top: '#fffaf0', side: '#e8a317', shine: '#ffffff', edge: '#ffefc4', face: { line: '#2a0f2e', lid: '#ffefc4' } },
+  striker: { top: '#5fe04a', side: '#23862a', shine: '#e0ffd6', edge: '#4bcb3a', face: { line: '#0d4712', lid: '#4bcb3a' } },
 };
 
 /** Thickness of the disc and how high its face floats, relative to radius. */
@@ -53,6 +55,13 @@ function sprite(skin: Skin, r: number): HTMLCanvasElement {
   c.strokeStyle = 'rgba(42,15,46,0.4)';
   c.lineWidth = 0.05;
   c.stroke();
+  if (skin === 'queen') {
+    c.strokeStyle = '#ffb000';
+    c.lineWidth = 0.11;
+    c.beginPath();
+    c.arc(0, 0, 0.88, 0, 7);
+    c.stroke();
+  }
   // The gloss highlight.
   c.fillStyle = 'rgba(255,255,255,0.5)';
   c.beginPath();

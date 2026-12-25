@@ -19,7 +19,7 @@ import type { Sound } from './sound/sound.ts';
 const SLOW_SECONDS = 0.5;
 const SLOW_SPEED = 0.22;
 const SHY_SECONDS = 2;
-const TRAIL: Record<Skin, string> = { white: '#ffffff', black: '#3a322e', queen: '#ff3b30', striker: '#1fd1c0' };
+const TRAIL: Record<Skin, string> = { white: '#ff4f8b', black: '#2f6bff', queen: '#ffffff', striker: '#5fe04a' };
 
 export interface StartOptions {
   level: LevelData;

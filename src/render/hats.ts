@@ -74,7 +74,7 @@ export function drawGear(c: CanvasRenderingContext2D, gear: Gear): void {
     c.beginPath(); c.moveTo(-0.6, -0.78); c.bezierCurveTo(-0.8, -1.55, 0.1, -1.7, 0.75, -1.45);
     c.bezierCurveTo(0.4, -1.3, 0.72, -1.05, 0.55, -0.82); c.quadraticCurveTo(0, -1.0, -0.6, -0.78); c.fill(); c.stroke();
   } else { // Sneha: a sleeping cap
-    c.fillStyle = '#ff7ab8';
+    c.fillStyle = '#9b6bff';
     c.beginPath(); c.moveTo(-0.72, -0.68); c.quadraticCurveTo(-0.3, -1.68, 0.5, -1.35);
     c.quadraticCurveTo(1.05, -1.1, 1.14, -0.6); c.quadraticCurveTo(0.8, -0.98, 0.66, -0.76);
     c.quadraticCurveTo(0, -1.08, -0.72, -0.68); c.fill(); c.stroke();

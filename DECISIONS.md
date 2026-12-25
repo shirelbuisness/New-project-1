@@ -23,3 +23,4 @@
 - Own small service worker instead of vite-plugin-pwa (its dependencies had audit warnings).
 - Android app id `com.carromfaces.game`. It can never change after the first Play upload.
 - Level shape: at Shirel's request the round board (levels 6-8) is now an octagon. The circle shapes stay in the code, unused.
+- Disc colours (Shirel's choice of direction): the queen is the only white disc, pearl with a gold ring and crown; the others are raspberry and blue; the striker is green.
