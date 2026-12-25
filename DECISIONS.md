@@ -24,3 +24,9 @@
 - Android app id `com.carromfaces.game`. It can never change after the first Play upload.
 - Level shape: at Shirel's request the round board (levels 6-8) is now an octagon. The circle shapes stay in the code, unused.
 - Disc colours (Shirel's choice of direction): the queen is the only white disc, pearl with a gold ring and crown; the others are raspberry and blue; the striker is green.
+- Faces (Shirel picked from mock-ups): raspberry discs are deadpan with a flat mouth, blue discs and the striker deadpan with a smirk, the queen is drawn like a French comic. Aimed at, they go from bored to shocked.
+- The queen looks spoiled and haughty (heavy lids, pearls, fan, pout). Vikas the show-off wears sunglasses that jump to the forehead when aimed at. Waiting discs cycle through expressions.
+- Sneha's nightcap replaced by headphones; new jewelled crown.
+- Each friend has own props: Rahul glasses and tie, Neha plaster and fang, Vikas moustache and bow tie, Sneha flower and snore bubble. Sneha wears a flower (headphones and nightcap rejected). Queen: crown, pearls, fan; no robe (rejected).
+- Funny reactions: NYAH tongue on a near miss, HA HA on a miss, stars on a bonk; the queen laughs behind her fan.
+- Each friend has an own colour (Shirel: no two alike): Rahul raspberry, Neha orange, Vikas blue, Sneha purple. Queen pearl, striker green.

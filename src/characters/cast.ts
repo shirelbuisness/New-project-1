@@ -46,7 +46,7 @@ export const CAST: Record<string, Friend> = {
     grudge: ['{n} falls. My hair is ruined.', 'Stop it. {n} times!'],
   },
   Sneha: {
-    trait: 'the sleepyhead', gear: 'nightcap',
+    trait: 'the sleepyhead', gear: 'flower',
     lines: {
       hello: ['Five more minutes...', 'Is it morning?', 'Shh. Napping.'],
       aimed: ['Huh? Me?', 'Not before chai!', 'Wake me later.'],

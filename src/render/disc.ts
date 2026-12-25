@@ -1,7 +1,7 @@
 // The thick 3D toy discs. Bodies are painted once into small images and
 // reused, so only the faces are drawn on every frame.
 import type { Character } from '../characters/character.ts';
-import { drawFace, type FaceColors } from './face.ts';
+import { drawFace, drawShout, type FaceColors } from './face.ts';
 import { drawGear, drawHat, type Gear, type HatName } from './hats.ts';
 
 export type Skin = 'white' | 'black' | 'queen' | 'striker';
@@ -9,11 +9,16 @@ export type Skin = 'white' | 'black' | 'queen' | 'striker';
 const INK = '#2a0f2e';
 // The queen is the only white disc, so she stands out. The two ordinary kinds
 // are still called 'white' and 'black' in the level files (carrom's two sides).
-const SKINS: Record<Skin, { top: string; side: string; shine: string; edge: string; face: FaceColors }> = {
-  white: { top: '#ff4f8b', side: '#b3175a', shine: '#ffc9dc', edge: '#f23a7a', face: { line: '#2a0f2e', lid: '#f23a7a' } },
-  black: { top: '#2f6bff', side: '#17389c', shine: '#b9ceff', edge: '#2457e0', face: { line: '#ffffff', lid: '#2457e0' } },
-  queen: { top: '#fffaf0', side: '#e8a317', shine: '#ffffff', edge: '#ffefc4', face: { line: '#2a0f2e', lid: '#ffefc4' } },
-  striker: { top: '#5fe04a', side: '#23862a', shine: '#e0ffd6', edge: '#4bcb3a', face: { line: '#0d4712', lid: '#4bcb3a' } },
+// Each friend also has a colour of their own, so no two look alike.
+const SKINS: Record<Skin | Gear, { top: string; side: string; shine: string; edge: string; face: FaceColors }> = {
+  white: { top: '#ff4f8b', side: '#b3175a', shine: '#ffc9dc', edge: '#f23a7a', face: { line: '#2a0f2e', style: 'flat' } },
+  black: { top: '#2f6bff', side: '#17389c', shine: '#b9ceff', edge: '#2457e0', face: { line: '#ffffff', style: 'smirk' } },
+  queen: { top: '#fffaf0', side: '#e8a317', shine: '#ffffff', edge: '#ffefc4', face: { line: '#2a0f2e', style: 'french' } },
+  tuft: { top: '#ff4f8b', side: '#b3175a', shine: '#ffc9dc', edge: '#f23a7a', face: { line: '#2a0f2e', style: 'flat' } },
+  band: { top: '#ff7a1a', side: '#b84a00', shine: '#ffd7ae', edge: '#f56c08', face: { line: '#2a0f2e', style: 'flat' } },
+  quiff: { top: '#2f6bff', side: '#17389c', shine: '#b9ceff', edge: '#2457e0', face: { line: '#ffffff', style: 'smirk' } },
+  flower: { top: '#9b51e0', side: '#5b2391', shine: '#e2c6ff', edge: '#8a3fd0', face: { line: '#ffffff', style: 'smirk' } },
+  striker: { top: '#5fe04a', side: '#23862a', shine: '#e0ffd6', edge: '#4bcb3a', face: { line: '#0d4712', style: 'smirk' } },
 };
 
 /** Thickness of the disc and how high its face floats, relative to radius. */
@@ -23,7 +28,11 @@ const LIFT = 0.14;
 const sprites = new Map<string, HTMLCanvasElement>();
 export function clearDiscSprites(): void { sprites.clear(); }
 
-function sprite(skin: Skin, r: number): HTMLCanvasElement {
+/** A friend's own colour wins over the level's two sides. */
+const tint = (skin: Skin, gear?: Gear | null): Skin | Gear => (gear && skin !== 'queen' ? gear : skin);
+export const discColor = (skin: Skin, gear?: Gear | null): string => SKINS[tint(skin, gear)].top;
+
+function sprite(skin: Skin | Gear, r: number): HTMLCanvasElement {
   const key = `${skin}:${r.toFixed(1)}`;
   let img = sprites.get(key);
   if (img) return img;
@@ -107,37 +116,48 @@ export function drawDisc(c: CanvasRenderingContext2D, p: DiscPaint, spriteR: num
   }
   if (ch.mood === 'laughing') c.translate(0, -Math.abs(Math.sin(ch.time * 17)) * r * 0.12);
   if (ch.mood === 'happy') c.translate(0, -Math.abs(Math.sin(ch.time * 9)) * r * 0.35);
-  const img = sprite(p.skin, spriteR);
+  const img = sprite(tint(p.skin, p.gear), spriteR);
   c.drawImage(img, -r * 1.5, -r * 1.5, r * 3, r * 3);
   c.scale(r, r);
   c.translate(0, -LIFT);
-  drawFace(c, ch, SKINS[p.skin].face, p.skin === 'striker');
-  if (p.skin === 'queen' || p.king) crown(c, p.king ? 1.25 : 1);
+  const colors = SKINS[tint(p.skin, p.gear)].face;
+  drawFace(c, ch, colors);
+  if (p.skin === 'queen' || p.king) crown(c, p.king ? 1.25 : 1.2);
   if (p.hat) drawHat(c, p.hat);
-  if (p.gear) drawGear(c, p.gear);
+  const busy = ch.mood === 'relieved' || ch.mood === 'laughing' || ch.mood === 'falling';
+  if (p.gear) drawGear(c, p.gear, busy ? 1 : ch.fear, ch.time);
+  drawShout(c, ch, colors);
   if (panic > 0.05) shiverLines(c, panic);
   c.restore();
 }
 
 function crown(c: CanvasRenderingContext2D, size: number): void {
   c.save();
-  c.translate(0, -0.96);
+  c.translate(0, -0.9);
   c.scale(size, size);
-  c.beginPath();
-  c.moveTo(-0.46, 0);
-  c.lineTo(-0.5, -0.46);
-  c.lineTo(-0.23, -0.2);
-  c.lineTo(0, -0.62);
-  c.lineTo(0.23, -0.2);
-  c.lineTo(0.5, -0.46);
-  c.lineTo(0.46, 0);
-  c.closePath();
-  c.fillStyle = '#ffc93c';
-  c.fill();
-  c.lineWidth = 0.06;
   c.lineJoin = 'round';
-  c.strokeStyle = '#9a5a12';
-  c.stroke();
+  const gold = c.createLinearGradient(0, -0.75, 0, 0.05);
+  gold.addColorStop(0, '#fff3a6');
+  gold.addColorStop(0.55, '#ffc31f');
+  gold.addColorStop(1, '#d98a00');
+  const dot = (x: number, y: number, r: number, fill: string): void => {
+    c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = fill; c.fill(); c.lineWidth = 0.035; c.stroke();
+  };
+  c.strokeStyle = '#6b3a00';
+  c.lineWidth = 0.055;
+  c.fillStyle = gold;
+  // Five curved points, the middle one tallest.
+  c.fill(new Path2D('M -0.54 -0.04 L -0.64 -0.46 Q -0.46 -0.24 -0.36 -0.26 Q -0.3 -0.36 -0.3 -0.6 Q -0.2 -0.3 -0.12 -0.3 Q -0.04 -0.44 0 -0.74 Q 0.04 -0.44 0.12 -0.3 Q 0.2 -0.3 0.3 -0.6 Q 0.3 -0.36 0.36 -0.26 Q 0.46 -0.24 0.64 -0.46 L 0.54 -0.04 Z'));
+  c.stroke(new Path2D('M -0.54 -0.04 L -0.64 -0.46 Q -0.46 -0.24 -0.36 -0.26 Q -0.3 -0.36 -0.3 -0.6 Q -0.2 -0.3 -0.12 -0.3 Q -0.04 -0.44 0 -0.74 Q 0.04 -0.44 0.12 -0.3 Q 0.2 -0.3 0.3 -0.6 Q 0.3 -0.36 0.36 -0.26 Q 0.46 -0.24 0.64 -0.46 L 0.54 -0.04 Z'));
+  // Jewelled band.
+  const band = new Path2D('M -0.56 -0.1 Q 0 -0.22 0.56 -0.1 L 0.53 0.1 Q 0 -0.02 -0.53 0.1 Z');
+  c.fill(band); c.stroke(band);
+  for (const [x, y] of [[-0.64, -0.5], [-0.3, -0.64], [0, -0.79], [0.3, -0.64], [0.64, -0.5]]) dot(x, y, 0.075, '#ffffff');
+  dot(0, -0.075, 0.09, '#e3124a');
+  dot(-0.3, -0.04, 0.055, '#2f6bff');
+  dot(0.3, -0.04, 0.055, '#2f6bff');
+  dot(0, -0.38, 0.065, '#e3124a');
+  dot(-0.025, -0.1, 0.025, '#ffffff');
   c.restore();
 }
 

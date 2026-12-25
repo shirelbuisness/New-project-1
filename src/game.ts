@@ -6,7 +6,8 @@ import { worldOf, type WorldDef } from './levels/worlds.ts';
 import type { LevelData } from './levels/types.ts';
 import { DT, MAX_PULL, MIN_PULL, POCKET_R, STRIKER_R } from './physics/constants.ts';
 import { castAim, pullPower, type PhysicsEvent } from './physics/world.ts';
-import { clearDiscSprites, drawDisc, drawShadow, THICK, type Skin } from './render/disc.ts';
+import { discColor, clearDiscSprites, drawDisc, drawShadow, THICK, type Skin } from './render/disc.ts';
+import type { Gear } from './render/hats.ts';
 import { Effects } from './render/effects.ts';
 import type { HatName } from './render/hats.ts';
 import { drawHud } from './render/hud.ts';
@@ -19,7 +20,6 @@ import type { Sound } from './sound/sound.ts';
 const SLOW_SECONDS = 0.5;
 const SLOW_SPEED = 0.22;
 const SHY_SECONDS = 2;
-const TRAIL: Record<Skin, string> = { white: '#ff4f8b', black: '#2f6bff', queen: '#ffffff', striker: '#5fe04a' };
 
 export interface StartOptions {
   level: LevelData;
@@ -410,7 +410,7 @@ export class Game {
 
   private trails(): void {
     for (const b of this.match.world.bodies) {
-      if (b.active && b.vx * b.vx + b.vy * b.vy > 300 * 300) this.fx.trail(b.x, b.y, b.r * 0.8, TRAIL[this.skin(b.id)]);
+      if (b.active && b.vx * b.vx + b.vy * b.vy > 300 * 300) this.fx.trail(b.x, b.y, b.r * 0.8, discColor(this.skin(b.id), this.gear(b.id)));
     }
   }
 
@@ -544,6 +544,7 @@ export class Game {
     if (this.vibration && 'vibrate' in navigator) navigator.vibrate(pattern);
   }
 
+  private gear(id: number): Gear | undefined { return id === STRIKER_ID ? undefined : CAST[this.opt.names[id - 1]]?.gear; }
   private skin(id: number): Skin { return id === STRIKER_ID ? 'striker' : this.match.discs[id - 1].type; }
   private pitch(id: number): number { return [1, 0.82, 1.18, 0.94, 1.3, 1.06, 0.88, 1.24, 1.12, 0.76][id % 10]; }
   private randomDisc(): number {
@@ -584,7 +585,7 @@ export class Game {
       }
       drawDisc(c, {
         skin: this.skin(id), x: b.x, y, r: b.r, ch: this.chars[id],
-        king: id > 0 && m.discs[id - 1].king, gear: CAST[this.opt.names[id - 1]]?.gear, hat: id === STRIKER_ID ? this.opt.hat : null,
+        king: id > 0 && m.discs[id - 1].king, gear: this.gear(id), hat: id === STRIKER_ID ? this.opt.hat : null,
       }, b.r * ratio);
       if (id === STRIKER_ID && this.opt.superStriker) this.drawSuperGlow(c, b.x, b.y, b.r);
     }
@@ -667,7 +668,7 @@ export class Game {
     const size = k < 0.35 ? 1 + 0.35 * Math.sin((k / 0.35) * Math.PI * 0.5) : 1.35 * (1 - (k - 0.35) / 0.65);
     if (size < 0.05) return;
     drawDisc(c, {
-      skin: f.skin, x: f.x + (f.px - f.x) * move, y: f.y + (f.py - f.y) * move, r: f.r * size, ch: this.chars[f.id],
+      gear: this.gear(f.id), skin: f.skin, x: f.x + (f.px - f.x) * move, y: f.y + (f.py - f.y) * move, r: f.r * size, ch: this.chars[f.id],
       king: f.id > 0 && this.match.discs[f.id - 1].king, spin: k * 7, alpha: Math.min(1, (1 - k) * 4),
     }, f.r * 1.35 * ratio);
   }
@@ -685,7 +686,7 @@ export class Game {
       const x = 180 + (i - (discs.length - 1) / 2) * gap, y = 262;
       const r = this.match.body(d.id).r * 1.25;
       drawShadow(c, x, y, r * k);
-      drawDisc(c, { skin: d.type, x, y, r: r * k, ch, king: d.king }, r * ratio);
+      drawDisc(c, { skin: d.type, x, y, r: r * k, ch, king: d.king, gear: this.gear(d.id) }, r * ratio);
     });
   }
 
