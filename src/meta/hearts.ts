@@ -7,7 +7,7 @@ export const HEARTS = 3;
 export const FIRST_RISKY_LEVEL = 3;
 
 export const atStake = (save: SaveData, levelId: number): boolean =>
-  levelId >= FIRST_RISKY_LEVEL && !save.stars[levelId];
+  levelId >= FIRST_RISKY_LEVEL && !save.stars[levelId] && !save.skipped[levelId];
 
 /**
  * Takes one heart. When the last one goes, the current world has to be played

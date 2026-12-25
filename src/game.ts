@@ -11,6 +11,7 @@ import type { Gear } from './render/hats.ts';
 import { Effects } from './render/effects.ts';
 import type { HatName } from './render/hats.ts';
 import { drawHud } from './render/hud.ts';
+import { findHint, type Hint } from './rules/hint.ts';
 import { computeLayout, type Layout } from './render/layout.ts';
 import { paintScenery } from './render/scenery.ts';
 import { Match, STRIKER_ID, type ShotResult } from './rules/match.ts';
@@ -40,6 +41,8 @@ export interface StartOptions {
   world?: WorldDef;
   /** Hearts left, or nothing to hide them. */
   hearts?: number | null;
+  /** Stuck player: show the golden arrow. */
+  coach?: boolean;
 }
 
 export interface GameHooks {
@@ -92,6 +95,7 @@ export class Game {
   private time = 0;
   private introLeft = 0;
   private everShot = false;
+  private hint: { shots: number; aim: Hint | null } | null = null;
   private shake = 0;
   private saidAim = new Set<number>();
   private aimedDisc: number | null = null;
@@ -129,6 +133,7 @@ export class Game {
     this.finishTimer = -1;
     this.celebrate = -1;
     this.everShot = false;
+    this.hint = null;
     this.introLeft = opt.intro ? 6 : 0;
     // On the last heart everyone has a good laugh at you first.
     if (opt.hearts === 1) window.setTimeout(() => { for (const d of this.match.discs) this.chars[d.id].react('laughing', 1.8); }, 300);
@@ -574,6 +579,7 @@ export class Game {
     const ratio = l.dpr * l.unit;
     this.fx.drawUnder(c);
     if (this.ghost && !m.shooting && !this.finished) this.drawGhost(c);
+    if (this.opt.coach && !m.shooting && !this.finished && m.status === 'playing') this.drawHint(c);
     if (this.aim) this.drawAim(c);
     for (const f of this.falling) this.drawFalling(c, f, ratio);
 
@@ -618,6 +624,34 @@ export class Game {
       stars: duel ? 0 : m.starsPossible,
       shotsLeft: m.shotsLeft, shotsTotal: m.level.shots, hideStars: !!duel, hearts: this.opt.hearts ?? null,
     };
+  }
+
+  /** Where to put the striker and which way to send it. The power is up to the player. */
+  private drawHint(c: CanvasRenderingContext2D): void {
+    const m = this.match;
+    if (this.hint?.shots !== m.shotsUsed) this.hint = { shots: m.shotsUsed, aim: findHint(m) };
+    const h = this.hint.aim;
+    if (!h) return;
+    const y = m.board.baseline.y;
+    const tipX = h.x + h.dirX * 130, tipY = y + h.dirY * 130;
+    c.save();
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    for (const [color, width] of [['#2a0f2e', 9], ['#ffc61a', 5]] as const) {
+      c.strokeStyle = color;
+      c.lineWidth = width;
+      c.setLineDash([10, 10]);
+      c.lineDashOffset = -this.time * 40;
+      c.beginPath(); c.moveTo(h.x, y); c.lineTo(tipX, tipY); c.stroke();
+      c.setLineDash([]);
+      c.beginPath();
+      c.moveTo(tipX - h.dirX * 14 - h.dirY * 10, tipY - h.dirY * 14 + h.dirX * 10);
+      c.lineTo(tipX, tipY);
+      c.lineTo(tipX - h.dirX * 14 + h.dirY * 10, tipY - h.dirY * 14 - h.dirX * 10);
+      c.stroke();
+      c.beginPath(); c.arc(h.x, y, STRIKER_R + 4, 0, 7); c.stroke();
+    }
+    c.restore();
   }
 
   /** The previous shot, as a faint trail to learn from. */

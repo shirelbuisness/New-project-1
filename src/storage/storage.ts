@@ -28,12 +28,14 @@ export interface SaveData {
   hearts: number;
   /** A level with a heart on the line: leaving it half way also costs one. */
   atRisk: number | null;
+  /** Levels left behind after many tries; they can be played again from the map. */
+  skipped: Record<number, boolean>;
 }
 
 export function freshSave(): SaveData {
   return {
     stars: {}, fails: {}, bonus: [0, 0, 0, 0], bonusDay: {}, muted: false, vibration: true, hat: null,
-    winStreak: 0, superReady: false, daily: { lastDay: 0, streak: 0, forgivenDay: 0, results: {} }, seenTutorial: false, memory: {}, hearts: 3, atRisk: null,
+    winStreak: 0, superReady: false, daily: { lastDay: 0, streak: 0, forgivenDay: 0, results: {} }, seenTutorial: false, memory: {}, hearts: 3, atRisk: null, skipped: {},
   };
 }
 
@@ -54,6 +56,6 @@ export function writeSave(data: SaveData): void {
 
 /** The first level not won yet (or the last level when all are won). */
 export function nextLevelId(data: SaveData, lastLevel: number): number {
-  for (let id = 1; id <= lastLevel; id++) if (!data.stars[id]) return id;
+  for (let id = 1; id <= lastLevel; id++) if (!data.stars[id] && !data.skipped[id]) return id;
   return lastLevel;
 }

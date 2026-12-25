@@ -16,6 +16,7 @@ import { dailyLevel, dailyResult } from './meta/daily.ts';
 import { dayLabel, dayNumber } from './meta/day.ts';
 import { NAME_SETS, namesForLevel } from './meta/names.ts';
 import { atStake, loseHeart } from './meta/hearts.ts';
+import { BONUS_AFTER, HINT_AFTER, SKIP_AFTER } from './meta/help.ts';
 import { Duel } from './rules/duel.ts';
 import type { Match } from './rules/match.ts';
 import { currentDailyStreak, updateDailyStreak, updateWinStreak } from './rules/streaks.ts';
@@ -94,7 +95,10 @@ function launch(): void {
     ui.toast(restartAt ? 'Out of hearts! Back you go.' : 'That cost a heart', 2200);
     if (restartAt) { session = { kind: 'level', level: getLevel(restartAt), names: todaysNames(), link: null }; }
   }
-  const { level } = session;
+  // A stuck player gets a golden arrow, and later one more shot.
+  const failed = session.kind === 'level' ? save.fails[session.level.id] ?? 0 : 0;
+  const bonus = failed >= BONUS_AFTER && session.level.shots > 0;
+  const level = bonus ? { ...session.level, shots: session.level.shots + 1 } : session.level;
   // The queen keeps her crown to herself: friends are only on the other discs.
   const gang = namesForLevel(level.id, level.discs.filter((d) => d.type !== 'queen' && !d.baby).length);
   names = level.discs.map((d) => (d.type === 'queen' || d.baby ? '' : gang.shift() ?? ''));
@@ -108,7 +112,8 @@ function launch(): void {
     hearts: session.kind === 'level' ? save.hearts : null,
     label: session.kind === 'daily' ? 'Daily' : session.kind === 'duel' ? 'Duel' : String(level.id),
     intro: beat ? `Beat ${beat} ${beat === 1 ? 'shot' : 'shots'}!` : session.link?.kind === 'help' ? 'Your friend needs help!'
-      : superNow ? 'Super striker!' : level.hint,
+      : bonus ? 'One extra shot!' : failed >= HINT_AFTER ? 'Follow the gold arrow' : superNow ? 'Super striker!' : level.hint,
+    coach: failed >= HINT_AFTER,
     world: session.kind === 'level' ? worldOf(level.id) : WORLDS[session.level.id % WORLDS.length],
   });
   ui.showDuelBar(null);
@@ -150,6 +155,7 @@ function onWin(m: Match, lastDisc: number): void {
   if (kind === 'level') {
     save.stars[level.id] = Math.max(save.stars[level.id] ?? 0, stars);
     save.fails[level.id] = 0;
+    delete save.skipped[level.id];
     save.atRisk = null;
     if (level.id === worldOf(level.id).last) save.hearts = 3;
     const world = WORLDS.indexOf(worldOf(level.id));
@@ -189,6 +195,15 @@ function onWin(m: Match, lastDisc: number): void {
   });
 }
 
+/** Moves on without stars. The level stays open on the map. */
+function skip(id: number): void {
+  sound.tap();
+  record('level_quit', String(id), 'skipped');
+  save.skipped[id] = true;
+  writeSave(save);
+  startLevel(id + 1);
+}
+
 function goNext(): void {
   sound.tap();
   const { level } = session;
@@ -216,6 +231,9 @@ function onFail(m: Match, babyFell: boolean): void {
   }
   const buttons: ui.SheetButton[] = [{ label: 'Retry', look: 'big', onclick: retry }];
   if (save.fails[key] >= 3) buttons.push({ label: 'Ask a friend', look: 'turquoise', onclick: () => void askFriend() });
+  if (session.kind === 'level' && save.fails[key] >= SKIP_AFTER && key < LAST_LEVEL) {
+    buttons.push({ label: 'Skip this level', onclick: () => skip(key) });
+  }
   ui.showSheet({
     title: babyFell ? 'Not the baby!' : 'Almost!',
     text: (babyFell ? 'The little one must stay on the board' : `Only ${m.remaining} left`)
