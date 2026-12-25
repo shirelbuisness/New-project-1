@@ -26,6 +26,8 @@ const SKINS: Record<Skin | Gear, { top: string; side: string; shine: string; edg
   clown: { top: '#ff5fa2', side: '#b92c6b', shine: '#fff6e8', edge: '#f04c92', face: { line: '#2a0f2e', style: 'smirk' } },
   ninja: { top: '#c81e3c', side: '#7a0c20', shine: '#fff6e8', edge: '#b51732', face: { line: '#ffffff', style: 'flat' } },
   diver: { top: '#2fd6a8', side: '#128a68', shine: '#fff6e8', edge: '#22c497', face: { line: '#2a0f2e', style: 'flat' } },
+  band: { top: '#ff7a1a', side: '#b84a00', shine: '#fff6e8', edge: '#f56c08', face: { line: '#2a0f2e', style: 'flat' } },
+  nerd: { top: '#8fd3ff', side: '#3d86b5', shine: '#fff6e8', edge: '#7cc6f5', face: { line: '#2a0f2e', style: 'flat' } },
   striker: { top: '#5fe04a', side: '#23862a', shine: '#e0ffd6', edge: '#4bcb3a', face: { line: '#0d4712', style: 'smirk' } },
 };
 

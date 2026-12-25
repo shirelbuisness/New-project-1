@@ -32,3 +32,4 @@
 - Each friend has an own colour (Shirel: no two alike): Rahul raspberry, Neha orange, Vikas blue, Sneha purple. Queen pearl, striker green.
 - Cast of 12 chosen by Shirel, introduced level by level (`src/meta/names.ts`): athlete, cowboy, chef, pirate, show-off, grandpa, rock star, detective, wizard, clown, ninja, diver. Earlier nerd, fighter and flower girl removed. Vikas kept on the guess that she meant him by the moustached one. Names are placeholders to be reviewed.
 - App renamed to Carrom Rani (the queen is the star; carrom players call her 'rani'). App id com.carromrani.game. A quick web search showed no Play listing by that name; that is not a trademark check.
+- Shirel kept the fighter (Neha) and asked for a different nerd: Rahul now has square taped glasses, side parting, buck teeth, pencil. Level 4 got a second disc and a 4th shot; re-tuned and passes the checker.

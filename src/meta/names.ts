@@ -7,11 +7,11 @@ export const LINEUP: string[][] = [
   ['Arjun'],                   // the sporty one opens the game
   ['Dev'],                     // cowboy
   ['Sanjeev', 'Kabir'],        // chef, pirate
-  ['Vikas'],
+  ['Vikas', 'Rahul'],           // show-off and nerd
   ['Dadaji'],                  // grandpa wears the crown of level 5 well
   ['Rocky', 'Meera'],          // rock star, detective
   ['Om', 'Bunty'],             // wizard, clown
-  ['Isha', 'Divya', 'Arjun'],  // ninja, diver
+  ['Isha', 'Divya', 'Neha'],   // ninja, diver, fighter
 ];
 
 export const NAMES: string[] = [...new Set(LINEUP.flat())];

@@ -53,7 +53,8 @@ export function drawHat(c: CanvasRenderingContext2D, hat: HatName): void {
 /** One small accessory per character. */
 export type Gear =
   | 'sport' | 'cowboy' | 'chef' | 'pirate' | 'quiff' | 'grandpa'
-  | 'rock' | 'detective' | 'wizard' | 'clown' | 'ninja' | 'diver';
+  | 'rock' | 'detective' | 'wizard' | 'clown' | 'ninja' | 'diver'
+  | 'band' | 'nerd';
 
 /** Vikas's sunglasses. `lift` 0 = on the eyes, 1 = pushed up to the forehead in shock. */
 function shades(c: CanvasRenderingContext2D, lift: number): void {
@@ -173,6 +174,31 @@ export function drawGear(c: CanvasRenderingContext2D, gear: Gear, fear = 0, _tim
       P('M -0.97 -0.34 Q 0 -0.6 0.97 -0.34 Q 0.86 -0.98 0 -1.02 Q -0.86 -0.98 -0.97 -0.34 Z', '#1c1830');
       moved(0.62, () => P('M -0.95 0.16 Q 0 0.02 0.95 0.16 Q 0.86 0.98 0 1.02 Q -0.86 0.98 -0.95 0.16 Z', '#1c1830'));
       P('M 0.88 -0.6 l 0.46 -0.2 l -0.14 0.32 l 0.26 0.14 Z', '#1c1830');
+      break;
+    case 'band': // the fighter: headband, angry brows, a plaster and a fang
+      P('M -0.93 -0.5 Q 0 -1.08 0.93 -0.5 L 0.82 -0.72 Q 0 -1.34 -0.82 -0.72 Z', '#2fbf71');
+      P('M 0.9 -0.62 L 1.34 -0.82 L 1.18 -0.48 Z', '#2fbf71');
+      if (s === 0) {
+        P('M -0.62 -0.56 L -0.12 -0.36 M 0.62 -0.56 L 0.12 -0.36', null, INK, 0.12);
+        P('M 0.07 0.44 L 0.19 0.43 L 0.14 0.6 Z', '#ffffff', INK, 0.03);
+      }
+      c.translate(-0.62, 0.3);
+      c.rotate(-0.5);
+      P('M -0.22 -0.09 L 0.22 -0.09 Q 0.3 0 0.22 0.09 L -0.22 0.09 Q -0.3 0 -0.22 -0.09 Z', '#ffd3a0', '#8a4a20', 0.04);
+      P('M -0.07 -0.09 L -0.07 0.09 M 0.07 -0.09 L 0.07 0.09', null, '#8a4a20', 0.03);
+      break;
+    case 'nerd': // slick side parting, taped square glasses, buck teeth, a pencil
+      P('M -0.9 -0.52 Q -0.86 -1.22 0 -1.2 Q 0.86 -1.22 0.92 -0.5 Q 0.5 -0.86 -0.28 -0.84 Q -0.66 -0.82 -0.9 -0.52 Z', '#3a2418');
+      P('M -0.3 -1.17 Q -0.2 -1.0 -0.28 -0.85', null, '#8a5a3a', 0.06);
+      moved(-0.1, () => {
+        for (const x of [-0.72, 0.08]) P(`M ${x} -0.44 h 0.64 v 0.5 h -0.64 Z`, 'rgba(200,235,255,0.18)', INK, 0.12);
+        P('M -0.08 -0.24 H 0.08 M -0.72 -0.28 L -0.94 -0.34 M 0.72 -0.28 L 0.94 -0.34', null, INK, 0.09);
+        P('M -0.11 -0.33 L 0.11 -0.33 L 0.11 -0.15 L -0.11 -0.15 Z', '#ffffff', INK, 0.035);
+      });
+      if (s === 0) P('M -0.14 0.45 h 0.13 v 0.2 h -0.13 Z M 0.01 0.45 h 0.13 v 0.2 h -0.13 Z', '#ffffff', INK, 0.045);
+      P('M 0.74 -0.34 L 1.2 -0.92', null, INK, 0.2);
+      P('M 0.74 -0.34 L 1.2 -0.92', null, '#ffd23f', 0.11);
+      O(1.22, -0.95, 0.08, '#ff7a9c', 0.04);
       break;
     case 'diver':
       moved(-0.55, () => P('M -0.8 -0.36 h 1.6 q 0.1 0.52 -0.4 0.5 q -0.24 0 -0.4 -0.18 q -0.16 0.18 -0.4 0.18 q -0.5 0.02 -0.4 -0.5 Z', 'rgba(170,230,255,0.4)', '#ff7a1a', 0.11));
