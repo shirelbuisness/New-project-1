@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Carrom Faces</string>
-    <string name="title_activity_main">Carrom Faces</string>
-    <string name="package_name">com.carromfaces.game</string>
-    <string name="custom_url_scheme">com.carromfaces.game</string>
+    <string name="app_name">Carrom Rani</string>
+    <string name="title_activity_main">Carrom Rani</string>
+    <string name="package_name">com.carromrani.game</string>
+    <string name="custom_url_scheme">com.carromrani.game</string>
 </resources>

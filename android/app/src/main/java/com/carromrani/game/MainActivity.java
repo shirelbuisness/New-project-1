@@ -1,4 +1,4 @@
-package com.carromfaces.game;
+package com.carromrani.game;
 
 import com.getcapacitor.BridgeActivity;
 

@@ -1,7 +1,7 @@
 ## Action log
 After each git push, deploy, deletion or external request, append one plain-words line to ACTIONS.md (date, action, target, result).
 
-## Carrom Faces: key rules
+## Carrom Rani: key rules
 - Specs: `docs/BUILD_INSTRUCTIONS.md`; later decisions in `docs/superpowers/specs/` win over it.
 - Talk to Shirel in Hebrew. Code, comments and in-game text are English.
 - Physics is deterministic: fixed step, only + - * / and sqrt inside `src/physics`.

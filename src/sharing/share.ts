@@ -71,7 +71,7 @@ export async function makePicture(skin: Skin, name: string, king: boolean): Prom
   c.lineWidth = 24; c.strokeStyle = '#fff'; c.strokeText(text, 360, 92);
   c.fillStyle = '#ff3b30'; c.fillText(text, 360, 92);
   c.font = '800 44px "Baloo 2"';
-  c.fillStyle = '#fff'; c.fillText('Your turn. Carrom Faces', 360, 668);
+  c.fillStyle = '#fff'; c.fillText('Your turn. Carrom Rani', 360, 668);
   const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.86));
   return blob ? new File([blob], 'carrom-faces.jpg', { type: 'image/jpeg' }) : null;
 }

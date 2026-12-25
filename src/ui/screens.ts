@@ -4,6 +4,7 @@ import { WORLDS } from '../levels/worlds.ts';
 import type { HatName } from '../render/hats.ts';
 import { drawRangoli } from '../render/rangoli.ts';
 import { CAST } from '../characters/cast.ts';
+import { metBy } from '../meta/names.ts';
 import { recall, type MemoryBook } from '../characters/memory.ts';
 import { FEATURES } from '../features.ts';
 import { Character } from '../characters/character.ts';
@@ -121,11 +122,14 @@ export function showMap(save: SaveData, today: number, lastLevel: number, a: Map
       el('button', { class: 'mode', onclick: a.settings }, 'Settings', el('small', {}, 'Sound, hats, privacy')),
       FEATURES.streaks && el('div', { class: 'mode' }, 'Super striker',
         el('small', {}, save.superReady ? 'Ready for the next level' : `${toSuper} more first-try wins`))),
-    ...worlds, gang(a.memory));
+    ...worlds, gang(a.memory, Math.max(0, ...Object.keys(save.stars).map(Number)) + 1));
 }
 
-function gang(book: MemoryBook): HTMLElement {
-  return el('section', { class: 'gang' }, el('h2', {}, 'The gang'), ...Object.entries(CAST).map(([name, friend]) => {
+function gang(book: MemoryBook, reached: number): HTMLElement {
+  const met = metBy(reached);
+  const left = Object.keys(CAST).length - met.length;
+  return el('section', { class: 'gang' }, el('h2', {}, 'The gang'), ...met.map((name) => {
+    const friend = CAST[name];
     const canvas = el('canvas', { width: 140, height: 156 });
     const ch = new Character();
     ch.blink = 0;
@@ -134,11 +138,11 @@ function gang(book: MemoryBook): HTMLElement {
     paint.beginPath();
     paint.arc(70, 82, 66, 0, 7);
     paint.fill();
-    drawDisc(paint, { skin: name === 'Vikas' || name === 'Sneha' ? 'black' : 'white', x: 66, y: 98, r: 38, ch, gear: friend.gear }, 40);
+    drawDisc(paint, { skin: 'white', x: 66, y: 98, r: 34, ch, gear: friend.gear }, 40);
     const { fell, escaped } = recall(book, name);
     return el('div', { class: 'pal' }, canvas, el('div', {}, `${name}, ${friend.trait}`,
       el('small', {}, fell || escaped ? `Pocketed: ${fell}. Escaped: ${escaped}.` : 'Waiting to meet your striker.')));
-  }));
+  }), left > 0 && el('p', {}, `${left} more friends to meet.`));
 
 }
 

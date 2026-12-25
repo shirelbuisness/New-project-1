@@ -1,6 +1,6 @@
 {
-  "name": "Carrom Faces",
-  "short_name": "Carrom Faces",
+  "name": "Carrom Rani",
+  "short_name": "Carrom Rani",
   "description": "A funny carrom puzzle where the discs panic when you aim at them.",
   "start_url": "./",
   "scope": "./",

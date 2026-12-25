@@ -12,5 +12,5 @@ export async function dailyLevel(day: number): Promise<LevelData> {
 /** Result as a short emoji line. It does not give the solution away. */
 export function dailyResult(label: string, shots: number, stars: number, streak: number): string {
   const line = '🟢'.repeat(Math.min(6, shots)) + ' ' + '⭐'.repeat(stars);
-  return `Carrom Faces, ${label}\n${line}${streak > 1 ? ` 🔥${streak}` : ''}`;
+  return `Carrom Rani, ${label}\n${line}${streak > 1 ? ` 🔥${streak}` : ''}`;
 }

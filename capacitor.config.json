@@ -1,6 +1,6 @@
 {
-  "appId": "com.carromfaces.game",
-  "appName": "Carrom Faces",
+  "appId": "com.carromrani.game",
+  "appName": "Carrom Rani",
   "webDir": "dist",
   "android": { "backgroundColor": "#0a5a72" }
 }

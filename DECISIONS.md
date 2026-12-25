@@ -21,7 +21,7 @@
 
 ## Technical
 - Own small service worker instead of vite-plugin-pwa (its dependencies had audit warnings).
-- Android app id `com.carromfaces.game`. It can never change after the first Play upload.
+- Android app id `com.carromrani.game`. It can never change after the first Play upload.
 - Level shape: at Shirel's request the round board (levels 6-8) is now an octagon. The circle shapes stay in the code, unused.
 - Disc colours (Shirel's choice of direction): the queen is the only white disc, pearl with a gold ring and crown; the others are raspberry and blue; the striker is green.
 - Faces (Shirel picked from mock-ups): raspberry discs are deadpan with a flat mouth, blue discs and the striker deadpan with a smirk, the queen is drawn like a French comic. Aimed at, they go from bored to shocked.
@@ -30,3 +30,5 @@
 - Each friend has own props: Rahul glasses and tie, Neha plaster and fang, Vikas moustache and bow tie, Sneha flower and snore bubble. Sneha wears a flower (headphones and nightcap rejected). Queen: crown and fan only (open, folded or put away); no robe or pearls (rejected).
 - Funny reactions: NYAH tongue on a near miss, HA HA on a miss, stars on a bonk; the queen laughs behind her fan.
 - Each friend has an own colour (Shirel: no two alike): Rahul raspberry, Neha orange, Vikas blue, Sneha purple. Queen pearl, striker green.
+- Cast of 12 chosen by Shirel, introduced level by level (`src/meta/names.ts`): athlete, cowboy, chef, pirate, show-off, grandpa, rock star, detective, wizard, clown, ninja, diver. Earlier nerd, fighter and flower girl removed. Vikas kept on the guess that she meant him by the moustached one. Names are placeholders to be reviewed.
+- App renamed to Carrom Rani (the queen is the star; carrom players call her 'rani'). App id com.carromrani.game. A quick web search showed no Play listing by that name; that is not a trademark check.

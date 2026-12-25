@@ -14,7 +14,7 @@ import type { LevelData } from './levels/types.ts';
 import { WORLDS, worldOf } from './levels/worlds.ts';
 import { dailyLevel, dailyResult } from './meta/daily.ts';
 import { dayLabel, dayNumber } from './meta/day.ts';
-import { NAME_SETS, namesForSet } from './meta/names.ts';
+import { NAME_SETS, namesForLevel } from './meta/names.ts';
 import { Duel } from './rules/duel.ts';
 import type { Match } from './rules/match.ts';
 import { currentDailyStreak, updateDailyStreak, updateWinStreak } from './rules/streaks.ts';
@@ -83,7 +83,7 @@ function launch(): void {
   ui.closePage();
   game.paused = false;
   // The queen keeps her crown to herself: friends are only on the other discs.
-  const gang = namesForSet(session.names, level.discs.length);
+  const gang = namesForLevel(level.id, level.discs.filter((d) => d.type !== 'queen' && !d.baby).length);
   names = level.discs.map((d) => (d.type === 'queen' || d.baby ? '' : gang.shift() ?? ''));
   targetId = null;
   const beat = session.link?.score;

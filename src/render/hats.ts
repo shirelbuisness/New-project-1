@@ -51,7 +51,9 @@ export function drawHat(c: CanvasRenderingContext2D, hat: HatName): void {
 }
 
 /** One small accessory per character. */
-export type Gear = 'tuft' | 'band' | 'quiff' | 'flower';
+export type Gear =
+  | 'sport' | 'cowboy' | 'chef' | 'pirate' | 'quiff' | 'grandpa'
+  | 'rock' | 'detective' | 'wizard' | 'clown' | 'ninja' | 'diver';
 
 /** Vikas's sunglasses. `lift` 0 = on the eyes, 1 = pushed up to the forehead in shock. */
 function shades(c: CanvasRenderingContext2D, lift: number): void {
@@ -78,91 +80,106 @@ function shades(c: CanvasRenderingContext2D, lift: number): void {
   c.restore();
 }
 
-function stroke(c: CanvasRenderingContext2D, d: string, color: string, width: number, fill?: string): void {
+function stroke(c: CanvasRenderingContext2D, d: string, color: string | null, width: number, fill?: string | null): void {
   const p = new Path2D(d);
   if (fill) { c.fillStyle = fill; c.fill(p); }
+  if (!color) return;
   c.strokeStyle = color;
   c.lineWidth = width;
   c.stroke(p);
 }
 
-/** What makes each friend look like themselves, on top of the face. */
-function extras(c: CanvasRenderingContext2D, gear: Gear, fear: number, time: number): void {
-  const calm = fear < 0.24;
-  c.save();
-  c.lineCap = 'round';
-  c.lineJoin = 'round';
-  if (gear === 'tuft') { // Rahul: nerdy glasses, worried brows, a collar and tie
-    for (const x of [-0.34, 0.34]) stroke(c, `M ${x - 0.33} -0.15 a 0.33 0.33 0 1 0 0.66 0 a 0.33 0.33 0 1 0 -0.66 0`, '#2a0f2e', 0.065);
-    stroke(c, 'M -0.02 -0.2 Q 0 -0.26 0.02 -0.2', '#2a0f2e', 0.065);
-    if (calm) stroke(c, 'M -0.6 -0.54 L -0.18 -0.68 M 0.6 -0.54 L 0.18 -0.68', '#2a0f2e', 0.09);
-    stroke(c, 'M -0.44 0.82 L 0 0.76 L -0.14 1.04 Z M 0.44 0.82 L 0 0.76 L 0.14 1.04 Z', '#2a0f2e', 0.05, '#ffffff');
-    stroke(c, 'M -0.1 0.78 L 0.1 0.78 L 0.07 0.9 L 0.17 1.18 L 0 1.34 L -0.17 1.18 L -0.07 0.9 Z', '#2a0f2e', 0.055, '#ffd23f');
-    stroke(c, 'M -0.1 1.04 L 0.1 0.96 M -0.13 1.18 L 0.12 1.09', '#2f6bff', 0.055);
-  } else if (gear === 'band') { // Neha: angry brows, a plaster and a fang
-    if (calm) {
-      stroke(c, 'M -0.62 -0.56 L -0.12 -0.36 M 0.62 -0.56 L 0.12 -0.36', '#2a0f2e', 0.12);
-      stroke(c, 'M 0.07 0.44 L 0.19 0.43 L 0.14 0.6 Z', '#2a0f2e', 0.03, '#ffffff');
-    }
-    c.save();
-    c.translate(-0.62, 0.3);
-    c.rotate(-0.5);
-    stroke(c, 'M -0.22 -0.09 L 0.22 -0.09 Q 0.3 0 0.22 0.09 L -0.22 0.09 Q -0.3 0 -0.22 -0.09 Z', '#8a4a20', 0.04, '#ffd3a0');
-    stroke(c, 'M -0.07 -0.09 L -0.07 0.09 M 0.07 -0.09 L 0.07 0.09', '#8a4a20', 0.03);
-    c.restore();
-  } else if (gear === 'quiff') { // Vikas: a magnificent moustache and a bow tie
-    stroke(c, 'M 0 0.22 C -0.2 0.1 -0.44 0.46 -0.78 0.14 C -0.7 0.62 -0.2 0.52 0 0.34 C 0.2 0.52 0.7 0.62 0.78 0.14 C 0.44 0.46 0.2 0.1 0 0.22 Z', '#2a0f2e', 0.05, '#2a0f2e');
-    stroke(c, 'M 0 0.94 L -0.4 0.76 L -0.4 1.14 Z M 0 0.94 L 0.4 0.76 L 0.4 1.14 Z', '#2a0f2e', 0.06, '#e3124a');
-    stroke(c, 'M -0.09 0.86 L 0.09 0.86 L 0.09 1.02 L -0.09 1.02 Z', '#2a0f2e', 0.055, '#ff5a7f');
-  } else if (calm) { // Sneha: nodding off, with a snore bubble
-    const puff = 0.11 + 0.08 * (0.5 + 0.5 * Math.sin(time * 2.2));
-    c.beginPath();
-    c.arc(0.42 + puff * 0.5, 0.44, puff, 0, 7);
-    c.fillStyle = 'rgba(200,240,255,0.85)';
-    c.fill();
-    c.strokeStyle = '#1577ad';
-    c.lineWidth = 0.035;
-    c.stroke();
-  }
-  c.restore();
-}
+const INK = '#2a0f2e';
 
-export function drawGear(c: CanvasRenderingContext2D, gear: Gear, fear = 0, time = 0): void {
-  extras(c, gear, fear, time);
-  if (gear === 'quiff') shades(c, Math.max(0, Math.min(1, (fear - 0.15) * 4)));
+/** Draws the props of one friend, in disc units (radius 1), over the face. */
+export function drawGear(c: CanvasRenderingContext2D, gear: Gear, fear = 0, _time = 0): void {
+  // How scared, 0 to 1: moustaches, masks and goggles get out of the way.
+  const s = Math.max(0, Math.min(1, (fear - 0.15) * 4));
+  const P = (d: string, fill: string | null, line: string | null = INK, w = 0.07): void => stroke(c, d, line, w, fill);
+  const O = (x: number, y: number, r: number, fill: string | null, w = 0.07, line = INK): void => {
+    c.beginPath();
+    c.arc(x, y, r, 0, 7);
+    if (fill) { c.fillStyle = fill; c.fill(); }
+    if (w) { c.lineWidth = w; c.strokeStyle = line; c.stroke(); }
+  };
+  const moved = (y: number, draw: () => void): void => { c.save(); c.translate(0, y * s); draw(); c.restore(); };
   c.save();
-  c.lineJoin = 'round';
   c.lineCap = 'round';
-  c.strokeStyle = '#2a0f2e';
-  c.lineWidth = 0.09;
-  if (gear === 'tuft') { // Rahul: three nervous hairs
-    c.lineWidth = 0.15;
-    for (const [x, h] of [[-0.24, -1.4], [0, -1.58], [0.24, -1.38]]) {
-      c.beginPath(); c.moveTo(x * 0.5, -0.92); c.quadraticCurveTo(x * 0.6, -1.3, x * 1.5, h); c.stroke();
-    }
-  } else if (gear === 'band') { // Neha: a fighter's headband
-    c.fillStyle = '#2fbf71';
-    c.beginPath(); c.moveTo(-0.93, -0.5); c.quadraticCurveTo(0, -1.08, 0.93, -0.5);
-    c.lineTo(0.82, -0.72); c.quadraticCurveTo(0, -1.34, -0.82, -0.72); c.closePath(); c.fill(); c.stroke();
-    c.beginPath(); c.moveTo(0.9, -0.62); c.lineTo(1.34, -0.82); c.lineTo(1.18, -0.48); c.closePath(); c.fill(); c.stroke();
-  } else if (gear === 'quiff') { // Vikas: very proud hair
-    c.fillStyle = '#ffb000';
-    c.beginPath(); c.moveTo(-0.6, -0.78); c.bezierCurveTo(-0.8, -1.55, 0.1, -1.7, 0.75, -1.45);
-    c.bezierCurveTo(0.4, -1.3, 0.72, -1.05, 0.55, -0.82); c.quadraticCurveTo(0, -1.0, -0.6, -0.78); c.fill(); c.stroke();
-  } else { // Sneha: a big flower that has slipped over one side
-    c.translate(0.56, -0.78);
-    c.rotate(0.3);
-    c.fillStyle = '#2fbf71';
-    c.beginPath(); c.ellipse(-0.36, 0.14, 0.3, 0.13, -0.5, 0, 7); c.fill(); c.stroke();
-    c.fillStyle = '#ffb000';
-    for (let i = 0; i < 6; i++) {
-      c.save();
-      c.rotate((i * Math.PI) / 3);
-      c.beginPath(); c.ellipse(0, -0.27, 0.17, 0.25, 0, 0, 7); c.fill(); c.stroke();
-      c.restore();
-    }
-    c.fillStyle = '#ffffff';
-    c.beginPath(); c.arc(0, 0, 0.17, 0, 7); c.fill(); c.stroke();
+  c.lineJoin = 'round';
+  switch (gear) {
+    case 'sport':
+      P('M -0.93 -0.46 Q 0 -0.9 0.93 -0.46 L 0.86 -0.82 Q 0 -1.24 -0.86 -0.82 Z', '#ffffff');
+      P('M -0.9 -0.64 Q 0 -1.07 0.9 -0.64', null, '#e3124a', 0.12);
+      P('M -0.2 -1.0 L 0.04 -0.86 L -0.08 -0.82 L 0.16 -0.72', null, '#2457e0');
+      P('M -0.5 0.72 Q 0 1.06 0.5 0.72', null, INK, 0.05);
+      P('M -0.02 0.9 h 0.3 a 0.14 0.14 0 1 1 -0.14 0.2 h -0.16 Z', '#ffd23f');
+      break;
+    case 'cowboy':
+      P('M -0.6 -0.82 Q -0.7 -1.56 -0.22 -1.42 Q 0 -1.3 0.22 -1.42 Q 0.7 -1.56 0.6 -0.82 Z', '#8a5a2a');
+      P('M -1.24 -0.98 Q -1.0 -0.5 0 -0.86 Q 1.0 -0.5 1.24 -0.98 Q 0.7 -0.74 0 -1.04 Q -0.7 -0.74 -1.24 -0.98 Z', '#8a5a2a');
+      moved(0.2, () => P('M -0.62 0.74 Q 0 0.98 0.62 0.74 L 0 1.3 Z', '#e3124a'));
+      break;
+    case 'chef':
+      P('M -0.56 -0.78 L -0.62 -1.12 C -1.02 -1.2 -0.84 -1.72 -0.4 -1.5 C -0.3 -1.92 0.3 -1.92 0.4 -1.5 C 0.84 -1.72 1.02 -1.2 0.62 -1.12 L 0.56 -0.78 Q 0 -0.96 -0.56 -0.78 Z', '#ffffff');
+      moved(-0.14, () => P('M 0 0.24 C -0.2 0.12 -0.4 0.38 -0.62 0.22 C -0.54 0.52 -0.16 0.44 0 0.34 C 0.16 0.44 0.54 0.52 0.62 0.22 C 0.4 0.38 0.2 0.12 0 0.24 Z', '#7a3a12'));
+      break;
+    case 'pirate':
+      P('M -0.9 -0.62 Q 0 -1.3 0.9 -0.62 Q 0 -0.96 -0.9 -0.62 Z', '#e3124a');
+      P('M 0.86 -0.66 l 0.42 -0.02 l -0.2 0.3 Z', '#e3124a');
+      O(-0.34, -0.86, 0.06, '#fff', 0);
+      O(0.2, -0.94, 0.06, '#fff', 0);
+      P('M -0.88 -0.5 L 0.9 0.02', null);
+      O(0.34, -0.14, 0.31, '#171020');
+      O(-0.88, 0.14, 0.15, null, 0.07, '#ffc61a');
+      break;
+    case 'quiff':
+      shades(c, s);
+      moved(-0.14, () => P('M 0 0.22 C -0.2 0.1 -0.44 0.46 -0.78 0.14 C -0.7 0.62 -0.2 0.52 0 0.34 C 0.2 0.52 0.7 0.62 0.78 0.14 C 0.44 0.46 0.2 0.1 0 0.22 Z', INK, INK, 0.05));
+      P('M -0.6 -0.78 C -0.8 -1.55 0.1 -1.7 0.75 -1.45 C 0.4 -1.3 0.72 -1.05 0.55 -0.82 Q 0 -1.0 -0.6 -0.78 Z', '#ffb000', INK, 0.09);
+      P('M 0 0.94 L -0.4 0.76 L -0.4 1.14 Z M 0 0.94 L 0.4 0.76 L 0.4 1.14 Z', '#e3124a', INK, 0.06);
+      break;
+    case 'grandpa':
+      P('M -0.86 -0.34 Q -1.14 -0.62 -0.8 -0.72 M 0.86 -0.34 Q 1.14 -0.62 0.8 -0.72', null, '#fff', 0.2);
+      moved(-0.08, () => P('M -0.62 -0.5 Q -0.4 -0.72 -0.12 -0.5 M 0.62 -0.5 Q 0.4 -0.72 0.12 -0.5', null, '#fff', 0.17));
+      moved(-0.14, () => P('M 0 0.2 C -0.3 0.02 -0.78 0.22 -0.64 0.66 C -0.5 0.52 -0.4 0.74 -0.2 0.56 C -0.1 0.72 0.1 0.72 0.2 0.56 C 0.4 0.74 0.5 0.52 0.64 0.66 C 0.78 0.22 0.3 0.02 0 0.2 Z', '#ffffff'));
+      O(0.34, -0.14, 0.36, null, 0.07, '#ffc61a');
+      P('M 0.66 -0.02 Q 0.86 0.4 0.72 0.8', null, '#ffc61a', 0.035);
+      break;
+    case 'rock':
+      P('M -0.5 -0.84 L -0.62 -1.44 L -0.24 -1.1 L -0.12 -1.72 L 0.12 -1.14 L 0.44 -1.6 L 0.4 -1.02 L 0.74 -1.2 L 0.52 -0.82 Q 0 -1.04 -0.5 -0.84 Z', '#ff2e93');
+      P('M 0.62 -0.02 L 0.44 0.28 L 0.64 0.26 L 0.5 0.56', null, '#ffd23f', 0.11);
+      O(-0.9, 0.16, 0.13, null, 0.07, '#e8e8f0');
+      break;
+    case 'detective':
+      P('M -0.66 -0.78 Q -0.6 -1.46 0 -1.46 Q 0.6 -1.46 0.66 -0.78 Z', '#b98a52');
+      P('M -1.08 -0.66 Q 0 -1.14 1.08 -0.66 Q 0 -0.84 -1.08 -0.66 Z', '#b98a52');
+      P('M -0.66 -0.86 Q 0 -1.04 0.66 -0.86', null, '#5a3a1a', 0.14);
+      moved(0.35, () => {
+        O(0.36, -0.12, 0.34, 'rgba(190,235,255,0.35)', 0.1);
+        P('M 0.6 0.12 L 0.96 0.56', null, '#8a5a2a', 0.16);
+      });
+      break;
+    case 'wizard':
+      P('M -0.82 -0.72 Q -0.3 -1.2 0.14 -1.92 Q 0.3 -1.5 0.56 -1.5 Q 0.42 -1.1 0.82 -0.72 Q 0 -1.04 -0.82 -0.72 Z', '#3b2a9e');
+      for (const [x, y] of [[-0.2, -1.06], [0.26, -1.3], [0.34, -0.94]]) O(x, y, 0.07, '#ffd23f', 0);
+      moved(0.34, () => P('M -0.5 0.56 Q 0 0.66 0.5 0.56 Q 0.3 1.1 0.04 1.34 Q -0.3 1.1 -0.5 0.56 Z', '#f2f2ff'));
+      break;
+    case 'clown':
+      for (const [x, y] of [[-0.9, -0.55], [-1.02, -0.18], [-0.62, -0.86], [0.9, -0.55], [1.02, -0.18], [0.62, -0.86]]) O(x, y, 0.26, '#ff7a1a');
+      O(0, 0.1, 0.18, '#e3124a');
+      P('M 0 0.96 L -0.46 0.76 L -0.46 1.14 Z M 0 0.96 L 0.46 0.76 L 0.46 1.14 Z', '#ffd23f');
+      break;
+    case 'ninja':
+      P('M -0.97 -0.34 Q 0 -0.6 0.97 -0.34 Q 0.86 -0.98 0 -1.02 Q -0.86 -0.98 -0.97 -0.34 Z', '#1c1830');
+      moved(0.62, () => P('M -0.95 0.16 Q 0 0.02 0.95 0.16 Q 0.86 0.98 0 1.02 Q -0.86 0.98 -0.95 0.16 Z', '#1c1830'));
+      P('M 0.88 -0.6 l 0.46 -0.2 l -0.14 0.32 l 0.26 0.14 Z', '#1c1830');
+      break;
+    case 'diver':
+      moved(-0.55, () => P('M -0.8 -0.36 h 1.6 q 0.1 0.52 -0.4 0.5 q -0.24 0 -0.4 -0.18 q -0.16 0.18 -0.4 0.18 q -0.5 0.02 -0.4 -0.5 Z', 'rgba(170,230,255,0.4)', '#ff7a1a', 0.11));
+      P('M 0.86 0.5 Q 1.2 0.4 1.1 -0.2 L 1.1 -1.1', null, INK, 0.26);
+      P('M 0.86 0.5 Q 1.2 0.4 1.1 -0.2 L 1.1 -1.1', null, '#ffd23f', 0.13);
+      O(1.22, -1.36, 0.1, '#dff6ff', 0.04, '#1577ad');
+      break;
   }
   c.restore();
 }
