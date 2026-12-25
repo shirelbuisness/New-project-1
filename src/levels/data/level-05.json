@@ -1,1 +1,1 @@
-{"id":5,"title":"The King","hint":"The King needs two!","board":"square","shots":3,"difficulty":"medium","discs":[{"type":"black","x":267,"y":127,"king":true}]}
+{"id":5,"title":"The King","hint":"The King needs two!","board":"square","shots":4,"difficulty":"medium","discs":[{"type":"black","x":267,"y":127,"king":true}]}
