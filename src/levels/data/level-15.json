@@ -1,0 +1,1 @@
+{"id":15,"title":"Sleeping King","hint":"Wake him. Twice the fun","board":"hexagon","shots":8,"difficulty":"hard","discs":[{"type":"black","king":true,"sleeping":true,"x":140,"y":145},{"type":"white","x":284,"y":202}],"crates":[{"x":85,"y":273,"w":94,"h":22},{"x":131,"y":215,"w":98,"h":22}]}

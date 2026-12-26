@@ -11,11 +11,15 @@ function make(x: number, degrees: number, power: number): Hint {
   return { x, dirX, dirY, shot: { x, pullX: -dirX * power, pullY: -dirY * power } };
 }
 
+const asleep = (m: Match): number => m.world.bodies.filter((b) => b.active && b.asleep).length;
+
 function value(match: Match, shot: Shot): number {
   const after = match.clone();
   if (!after.playShot(shot)) return -100;
   if (after.status === 'won') return 100;
-  return (match.remaining - after.remaining) * 10 - (after.fouls - match.fouls) * 20 - (after.status === 'lost' ? 5 : 0);
+  // Waking a sleeper is progress too, though nothing drops.
+  const woken = asleep(match) - asleep(after);
+  return (match.remaining - after.remaining) * 10 + woken * 3 - (after.fouls - match.fouls) * 20 - (after.status === 'lost' ? 5 : 0);
 }
 
 export function findHint(match: Match, samples = 900): Hint | null {
