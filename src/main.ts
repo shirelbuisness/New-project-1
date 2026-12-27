@@ -21,7 +21,7 @@ import { aimScore, noteShot } from './meta/aim.ts';
 import { BONUS_AFTER, GIFT_EVERY, HINT_AFTER, SKIP_AFTER } from './meta/help.ts';
 import { Duel } from './rules/duel.ts';
 import type { Match } from './rules/match.ts';
-import { currentDailyStreak, updateDailyStreak, updateWinStreak } from './rules/streaks.ts';
+import { currentDailyStreak, updateDailyStreak, updateWinStreak, NO_SUPER_LEVELS } from './rules/streaks.ts';
 import { decodeLink, encodeLink, type GameLink } from './sharing/links.ts';
 import { makePicture, shareText } from './sharing/share.ts';
 import { Sound } from './sound/sound.ts';
@@ -87,7 +87,7 @@ function begin(next: Session): void {
   session = next;
   failedHere = false;
   superNow = false;
-  if (FEATURES.streaks && next.kind === 'level' && save.superReady) {
+  if (FEATURES.streaks && next.kind === 'level' && save.superReady && !NO_SUPER_LEVELS.includes(next.level.id)) {
     save.superReady = false;
     superNow = true;
     writeSave(save);
@@ -124,7 +124,7 @@ function launch(): void {
     hearts: session.kind === 'level' ? save.hearts : null,
     label: session.kind === 'daily' ? 'Daily' : session.kind === 'duel' ? 'Duel' : String(level.id),
     intro: beat ? `Beat ${beat} ${beat === 1 ? 'shot' : 'shots'}!` : session.link?.kind === 'help' ? 'Your friend needs help!'
-      : bonus ? 'One extra shot!' : failed >= HINT_AFTER ? 'Follow the gold arrow' : superNow ? 'Super striker!' : level.hint,
+      : bonus ? 'One extra shot!' : failed >= HINT_AFTER ? 'Follow the gold arrow' : superNow ? 'Super striker!' : tutorial ? 'Pull back, then let go' : level.hint,
     coach: failed >= HINT_AFTER,
     world: session.kind === 'level' ? worldOf(level.id) : WORLDS[session.level.id % WORLDS.length],
   });
@@ -213,10 +213,11 @@ function onWin(m: Match, lastDisc: number): void {
   const name = names[shared - 1];
   const last = kind === 'level' && level.id === LAST_LEVEL;
   ui.showSheet({
-    title: last ? 'You finished every level!' : titles[praise], text: notes.slice(0, 2).join('. '), stars,
+    title: last ? 'You finished every level!' : titles[praise], text: notes.slice(0, 2).map((n) => (/[.!?"%]$/.test(n) ? n : `${n}.`)).join(' '), stars,
     onStar: (i) => sound.star(i),
     buttons: [
       kind === 'level' && !last ? { label: 'Next', look: 'big', onclick: goNext }
+        : last && FEATURES.daily ? { label: 'Daily challenge', look: 'big', onclick: () => void startDaily() }
         : { label: 'Map', look: 'big', onclick: openMap },
       { label: name ? `Send to your ${name}` : 'Send to a friend', look: 'turquoise', onclick: () => void sendWin(m, shared, name ?? 'The Queen') },
     ],

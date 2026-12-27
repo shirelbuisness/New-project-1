@@ -8,7 +8,7 @@ interface Aim { x: number; a: number; p: number }
 const shot = (s: Aim): Shot => ({ x: s.x, pullX: -Math.cos(s.a) * s.p, pullY: Math.sin(s.a) * s.p });
 const asleep = (m: Match): number => m.world.bodies.filter((b) => b.active && b.asleep).length;
 
-export function winRate(level: LevelData, games = 24, samples = 350): number {
+export function winRate(level: LevelData, games = 24, samples = 350, superStriker = false): number {
   const rnd = seeded(level.id * 77);
   const gauss = (): number => Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(2 * Math.PI * rnd());
   const noisy = (s: Aim): Aim => ({ x: s.x, a: s.a + (gauss() * 2.5 * Math.PI) / 180, p: s.p * (1 + gauss() * 0.08) });
@@ -41,7 +41,7 @@ export function winRate(level: LevelData, games = 24, samples = 350): number {
   };
   let wins = 0;
   for (let g = 0; g < games; g++) {
-    const m = new Match(level);
+    const m = new Match(level, { superStriker });
     for (let n = 0; n < 12 && m.status === 'playing'; n++) m.playShot(shot(noisy(plan(m))));
     if (m.status === 'won') wins++;
   }

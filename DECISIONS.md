@@ -39,3 +39,5 @@
 - India audience: English for the pilot. Sanjeev→Suresh (famous chef), Rahul→Nikhil (political mocking), Om→Tarun (sacred syllable). Game name stays; trademark register not checked.
 - Levels 9-20 (spec section 6): laid out by random search until the checker passed; 5 pockets on the octagon (round board was disliked). Level 15 got 8 shots (simulated 67%), level 20 has no crate. The gold arrow now also counts waking a sleeper as progress.
 - 60 levels and a daily challenge (Shirel: more levels, more interesting but passable): eight new worlds built by random layouts that had to pass the checker; 365 daily boards made at build time. Bumpers added as the new toy. Level 60 was made simpler so it would come out. Trick shots (bank, boing, chain) give a hint every 5, and the winning shot zooms in; neither changes the physics. Not claiming the game "improves skill" (unproven); the map shows the player's own pocketing percent instead.
+
+- QA pass (2026-12-27): super striker waits on the nine levels where it simulated as harder; damaged saves are repaired instead of crashing; see docs/QA_REPORT.md.

@@ -50,10 +50,27 @@ export function loadSave(): SaveData {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const parsed: unknown = JSON.parse(raw);
-      if (parsed && typeof parsed === 'object') return { ...freshSave(), ...parsed };
+      return repair(parsed);
     }
   } catch { /* blocked or damaged: start fresh */ }
   return freshSave();
+}
+
+const kind = (v: unknown): string => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v);
+
+/** Keeps every saved part that has the right kind of value; the rest starts fresh. */
+function repair(parsed: unknown): SaveData {
+  const save = freshSave();
+  if (kind(parsed) !== 'object') return save;
+  const from = parsed as Record<string, unknown>, to = save as unknown as Record<string, unknown>;
+  for (const key of Object.keys(to)) {
+    const value = from[key];
+    // These two start as null, so their kind is told apart here.
+    const fits = key === 'hat' ? kind(value) === 'string' : key === 'atRisk' ? kind(value) === 'number' : kind(value) === kind(to[key]);
+    if (fits) to[key] = key === 'daily' ? { ...save.daily, ...(value as object) } : value;
+  }
+  if (!(save.hearts >= 1 && save.hearts <= 3)) save.hearts = 3;
+  return save;
 }
 
 export function writeSave(data: SaveData): void {
