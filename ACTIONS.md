@@ -28,3 +28,5 @@ Claude adds one line here after each push, deploy, deletion or external request:
 - 2026-12-26 | push: levels 9-20 and new names, to claude/nifty-cannon-wdpt29 | ok
 - 2026-12-26 | request: updated the private play link with 20 levels | ok
 - 2026-12-27 | push: work in progress (new worlds, hints), to claude/nifty-cannon-wdpt29 | ok
+- 2026-12-27 | push: 60 levels, daily challenge, trick shots and zoom, map fix, to claude/nifty-cannon-wdpt29 | ok
+- 2026-12-27 | request: updated the private play link with the 60-level build | ok
