@@ -1,4 +1,4 @@
-import type { Crate, Point, Puddle } from '../physics/world.ts';
+import type { Bumper, Crate, Point, Puddle } from '../physics/world.ts';
 
 export type BoardName = 'square' | 'octagon' | 'circle' | 'circle5' | 'hexagon' | 'hourglass';
 
@@ -32,6 +32,7 @@ export interface LevelData {
   discs: DiscData[];
   crates?: Crate[];
   puddles?: Puddle[];
+  bumpers?: Bumper[];
   /** Optional pocket positions, replacing the board's own. */
   pockets?: Point[];
 }

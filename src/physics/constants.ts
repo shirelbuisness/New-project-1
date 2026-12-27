@@ -34,5 +34,7 @@ export const PUDDLE_FACTOR = 0.22;
 
 export const WALL_BOUNCE = 0.8;
 export const DISC_BOUNCE = 0.92;
+/** Above 1: a bumper gives speed instead of taking it. */
+export const BUMPER_BOUNCE = 1.25;
 /** Discs slower than this stop completely. */
 export const STOP_SPEED = 4;

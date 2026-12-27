@@ -16,7 +16,8 @@ import { dailyLevel, dailyResult } from './meta/daily.ts';
 import { dayLabel, dayNumber } from './meta/day.ts';
 import { NAME_SETS, namesForLevel } from './meta/names.ts';
 import { atStake, loseHeart } from './meta/hearts.ts';
-import { BONUS_AFTER, HINT_AFTER, SKIP_AFTER } from './meta/help.ts';
+import { aimScore, noteShot } from './meta/aim.ts';
+import { BONUS_AFTER, GIFT_EVERY, HINT_AFTER, SKIP_AFTER } from './meta/help.ts';
 import { Duel } from './rules/duel.ts';
 import type { Match } from './rules/match.ts';
 import { currentDailyStreak, updateDailyStreak, updateWinStreak } from './rules/streaks.ts';
@@ -49,6 +50,7 @@ const levelKey = (): string => (session.kind === 'daily' ? 'daily' : session.kin
 
 const game = new Game(document.getElementById('game') as HTMLCanvasElement, sound, {
   onFirstShot() { save.seenTutorial = true; writeSave(save); },
+  onShotEnd(hit) { save.aim = noteShot(save.aim, hit); writeSave(save); },
   onShot() {
     if (session.kind !== 'level' || save.atRisk !== null || !atStake(save, session.level.id)) return;
     save.atRisk = session.level.id;
@@ -117,7 +119,18 @@ function launch(): void {
     world: session.kind === 'level' ? worldOf(level.id) : WORLDS[session.level.id % WORLDS.length],
   });
   ui.showDuelBar(null);
+  offerHint();
   record('level_start', levelKey());
+}
+
+function offerHint(): void {
+  ui.showHintButton(session.kind === 'duel' ? null : save.hints, () => {
+    if (save.hints < 1 || !game.showHint()) return;
+    sound.tap();
+    save.hints--;
+    writeSave(save);
+    offerHint();
+  });
 }
 
 function startLevel(id: number): void { begin({ kind: 'level', level: getLevel(id), names: todaysNames(), link: null }); }
@@ -153,6 +166,7 @@ function onWin(m: Match, lastDisc: number): void {
       : m.shotsUsed === beat ? `Same score: ${beat}` : `The score to beat was ${beat}. You needed ${m.shotsUsed}`);
   }
   if (kind === 'level') {
+    const firstWin = !save.stars[level.id];
     save.stars[level.id] = Math.max(save.stars[level.id] ?? 0, stars);
     save.fails[level.id] = 0;
     delete save.skipped[level.id];
@@ -161,10 +175,11 @@ function onWin(m: Match, lastDisc: number): void {
     const world = WORLDS.indexOf(worldOf(level.id));
     if (targetId !== null && m.fallen[0] === targetId && save.bonusDay[level.id] !== dayNumber()) {
       save.bonusDay[level.id] = dayNumber();
-      save.bonus[world]++;
+      save.bonus[world] = (save.bonus[world] ?? 0) + 1;
       notes.push("Today's target first: +1 rangoli point!");
     }
     if (FEATURES.streaks) updateWinStreak(save, true, !failedHere);
+    if (firstWin && Object.keys(save.stars).length % GIFT_EVERY === 0) { save.hints++; notes.unshift('Gift: +1 hint!'); }
     if (level.id === WORLDS[world].last && !save.hat) { save.hat = WORLDS[world].hat; notes.push('New hat for your striker!'); }
     const friend = names[lastDisc - 1];
     if (!notes.length && friend) notes.push(`${friend}: "${pickLine(friend, 'fell', save.memory)}"`);
@@ -177,6 +192,9 @@ function onWin(m: Match, lastDisc: number): void {
     if (!notes.length) notes.push(`Daily streak: ${currentDailyStreak(save, dayNumber())}`);
   }
   writeSave(save);
+  ui.showHintButton(null);
+  const aim = aimScore(save.aim);
+  if (aim !== null) notes.splice(1, 0, `Your aim: ${aim}%`);
 
   const titles = ['Everybody in!', 'What a shot!', 'They never saw it coming!', 'Clean board!'];
   praise = (praise + 1 + Math.floor(Math.random() * (titles.length - 1))) % titles.length;
@@ -214,6 +232,7 @@ function goNext(): void {
 }
 
 function onFail(m: Match, babyFell: boolean): void {
+  ui.showHintButton(null);
   const key = session.kind === 'level' ? session.level.id : 0;
   save.fails[key] = (save.fails[key] ?? 0) + 1;
   failedHere = true;

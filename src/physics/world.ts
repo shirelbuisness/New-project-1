@@ -2,7 +2,7 @@
 // the same result. Only + - * / and Math.sqrt are used, because those give
 // identical results on every phone (Math.sin, for example, may not).
 import {
-  DISC_BOUNCE, DRAG, DT, FRICTION, MAX_PULL, MAX_SHOT_SECONDS, MAX_SPEED,
+  BUMPER_BOUNCE, DISC_BOUNCE, DRAG, DT, FRICTION, MAX_PULL, MAX_SHOT_SECONDS, MAX_SPEED,
   MIN_PULL, MIN_SPEED, POCKET_R, PUDDLE_FACTOR, STOP_SPEED, WALL_BOUNCE,
 } from './constants.ts';
 
@@ -14,12 +14,15 @@ export type BoardShape =
 
 export interface Crate { x: number; y: number; w: number; h: number }
 export interface Puddle { x: number; y: number; r: number }
+/** A springy peg: whatever touches it leaves faster than it came. */
+export interface Bumper { x: number; y: number; r: number }
 
 export interface Arena {
   shape: BoardShape;
   pockets: Point[];
   crates: Crate[];
   puddles: Puddle[];
+  bumpers: Bumper[];
 }
 
 export interface Body {
@@ -37,6 +40,7 @@ export type PhysicsEvent =
   | { type: 'hit'; t: number; a: number; b: number; speed: number; x: number; y: number }
   | { type: 'wall'; t: number; id: number; speed: number; x: number; y: number }
   | { type: 'wake'; t: number; id: number }
+  | { type: 'bumper'; t: number; id: number; speed: number; x: number; y: number }
   | { type: 'pocket'; t: number; id: number; pocket: number };
 
 export interface World {
@@ -111,6 +115,25 @@ function hitCrate(b: Body, c: Crate): number {
   return bounceOff(b, dx / d, dy / d, b.r - d);
 }
 
+function hitBumper(b: Body, p: Bumper): number {
+  const dx = b.x - p.x, dy = b.y - p.y;
+  const reach = b.r + p.r;
+  const d2 = dx * dx + dy * dy;
+  if (d2 >= reach * reach || d2 === 0) return 0;
+  const d = Math.sqrt(d2);
+  const nx = dx / d, ny = dy / d;
+  b.x += nx * (reach - d);
+  b.y += ny * (reach - d);
+  const vn = b.vx * nx + b.vy * ny;
+  if (vn >= 0) return 0;
+  b.vx -= (1 + BUMPER_BOUNCE) * vn * nx;
+  b.vy -= (1 + BUMPER_BOUNCE) * vn * ny;
+  // Never faster than a full shot, so nothing can slip through a wall.
+  const speed = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+  if (speed > MAX_SPEED) { b.vx *= MAX_SPEED / speed; b.vy *= MAX_SPEED / speed; }
+  return -vn;
+}
+
 function hitBodies(a: Body, b: Body, t: number, events: PhysicsEvent[] | null): void {
   const dx = b.x - a.x, dy = b.y - a.y;
   const reach = a.r + b.r;
@@ -172,6 +195,10 @@ export function step(world: World, events: PhysicsEvent[] | null): void {
   let moving = false;
   for (const b of bodies) {
     if (!b.active) continue;
+    for (const p of arena.bumpers) {
+      const speed = hitBumper(b, p);
+      if (speed > 0) events?.push({ type: 'bumper', t, id: b.id, speed, x: p.x, y: p.y });
+    }
     let impact = 0;
     for (const c of arena.crates) impact = Math.max(impact, hitCrate(b, c));
     impact = Math.max(impact, hitBoardEdge(b, arena.shape));
@@ -204,6 +231,10 @@ export function isFree(arena: Arena, bodies: Body[], x: number, y: number, r: nu
     const dx = x - Math.max(c.x, Math.min(c.x + c.w, x));
     const dy = y - Math.max(c.y, Math.min(c.y + c.h, y));
     if (dx * dx + dy * dy < r * r) return false;
+  }
+  for (const p of arena.bumpers) {
+    const dx = x - p.x, dy = y - p.y;
+    if (dx * dx + dy * dy < (r + p.r) * (r + p.r)) return false;
   }
   for (const p of arena.pockets) {
     const dx = x - p.x, dy = y - p.y;

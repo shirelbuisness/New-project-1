@@ -64,6 +64,14 @@ export function paintScenery(l: Layout, arena: Arena, board: BoardDef, sky: [str
     disc(c, p.x, p.y, POCKET_R + 2, hole);
   }
   for (const crate of arena.crates) drawCrate(c, crate);
+  for (const p of arena.bumpers) {
+    disc(c, p.x, p.y + 4, p.r + 2, 'rgba(42,15,46,0.35)');
+    disc(c, p.x, p.y, p.r + 2, INK);
+    disc(c, p.x, p.y, p.r, '#19e0c4');
+    disc(c, p.x, p.y, p.r * 0.66, INK);
+    disc(c, p.x, p.y, p.r * 0.52, '#ff3d81');
+    disc(c, p.x - p.r * 0.16, p.y - p.r * 0.18, p.r * 0.16, '#fff');
+  }
   return img;
 }
 

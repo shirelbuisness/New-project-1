@@ -53,5 +53,6 @@ export function buildArena(level: LevelData): Arena {
     pockets: level.pockets ?? board.pockets,
     crates: level.crates ?? [],
     puddles: level.puddles ?? [],
+    bumpers: level.bumpers ?? [],
   };
 }

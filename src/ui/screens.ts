@@ -1,6 +1,7 @@
 // Every screen outside the canvas: corner buttons, win and fail sheets, map,
 // settings and the duel score. Each function only builds what it is told to.
 import { WORLDS } from '../levels/worlds.ts';
+import { aimScore } from '../meta/aim.ts';
 import type { HatName } from '../render/hats.ts';
 import { drawRangoli } from '../render/rangoli.ts';
 import { CAST } from '../characters/cast.ts';
@@ -30,6 +31,17 @@ export function setMuteIcon(muted: boolean): void {
   if (!muteButton) return;
   muteButton.replaceChildren(svg(muted ? ICONS.muted : ICONS.sound));
   muteButton.setAttribute('aria-label', muted ? 'Turn sound on' : 'Mute');
+}
+
+let hintButton: HTMLButtonElement | null = null;
+
+/** The gold arrow button; null hides it. */
+export function showHintButton(left: number | null, onHint: () => void = () => undefined): void {
+  hintButton?.remove();
+  hintButton = null;
+  if (left === null) return;
+  hintButton = el('button', { class: 'hintbtn', onclick: onHint, disabled: left < 1 }, `Hint ${left}`);
+  root.append(hintButton);
 }
 
 export function hideSheet(): void { sheet?.remove(); sheet = null; }
@@ -113,7 +125,9 @@ export function showMap(save: SaveData, today: number, lastLevel: number, a: Map
     return el('section', { class: 'world' }, canvas,
       el('h2', {}, w.name, el('small', {}, missing ? `${missing} more ${missing === 1 ? 'star' : 'stars'} to finish the rangoli` : 'Rangoli complete!')), levels);
   });
+  const aim = aimScore(save.aim);
   openPage('Map', a.close,
+    el('p', { class: 'aim' }, aim === null ? 'Sharpen your aim' : `Sharpen your aim: ${aim}% of your last ${save.aim.length} shots pocketed`),
     el('div', { class: 'modes' },
       el('button', { class: 'mode play', onclick: () => a.play(next) }, `Play level ${next}`),
       FEATURES.daily && el('button', { class: 'mode', onclick: a.daily }, 'Daily challenge',

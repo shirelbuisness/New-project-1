@@ -1,0 +1,1 @@
+{"id":21,"title":"Boing","board":"square","shots":4,"difficulty":"easy","discs":[{"type":"white","x":101,"y":70},{"type":"black","x":307,"y":237}],"hint":"Bumpers bounce hard!","bumpers":[{"x":175,"y":219,"r":14}]}

@@ -30,12 +30,16 @@ export interface SaveData {
   atRisk: number | null;
   /** Levels left behind after many tries; they can be played again from the map. */
   skipped: Record<number, boolean>;
+  /** The last shots: 1 pocketed something, 0 did not. */
+  aim: number[];
+  /** Gold arrows to use when wanted; winning new levels earns more. */
+  hints: number;
 }
 
 export function freshSave(): SaveData {
   return {
     stars: {}, fails: {}, bonus: [0, 0, 0, 0], bonusDay: {}, muted: false, vibration: true, hat: null,
-    winStreak: 0, superReady: false, daily: { lastDay: 0, streak: 0, forgivenDay: 0, results: {} }, seenTutorial: false, memory: {}, hearts: 3, atRisk: null, skipped: {},
+    winStreak: 0, superReady: false, daily: { lastDay: 0, streak: 0, forgivenDay: 0, results: {} }, seenTutorial: false, memory: {}, hearts: 3, atRisk: null, skipped: {}, aim: [], hints: 2,
   };
 }
 

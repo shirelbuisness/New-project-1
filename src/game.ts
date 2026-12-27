@@ -48,6 +48,8 @@ export interface StartOptions {
 export interface GameHooks {
   onFirstShot(): void;
   onShot(): void;
+  /** A shot came to rest. */
+  onShotEnd(pocketed: boolean): void;
   /** A friend fell for good, or survived a shot that was aimed at them. */
   onRemember(name: string, what: 'fell' | 'escaped'): void;
   onWin(m: Match, lastDisc: number): void;
@@ -156,6 +158,13 @@ export class Game {
   private randomNamed(): number {
     const up = this.match.discs.filter((d) => this.opt.names[d.id - 1] && this.match.body(d.id).active);
     return up.length ? up[Math.floor(Math.random() * up.length)].id : 0;
+  }
+
+  /** The player asked for the gold arrow. False when it is already shown. */
+  showHint(): boolean {
+    if (this.opt.coach || this.finished || this.match.status !== 'playing') return false;
+    this.opt.coach = true;
+    return true;
   }
 
   setDuel(duel: Duel): void { this.opt.duel = duel; }
@@ -440,6 +449,10 @@ export class Game {
           this.chars[id].bump(b.x - a.x, b.y - a.y, 0.1 + 0.32 * k);
           if (id !== STRIKER_ID && k > 0.08 && !this.match.body(id).asleep) this.chars[id].react('hit', 0.45);
         }
+      } else if (e.type === 'bumper') {
+        this.sound.boing();
+        this.fx.burst(e.x, e.y, 10);
+        this.chars[e.id]?.react('hit', 0.5);
       } else if (e.type === 'wall') {
         const k = Math.min(1, e.speed / 800);
         this.sound.thud(k);
@@ -500,6 +513,7 @@ export class Game {
       this.falling = this.falling.filter((f) => f.id !== id);
     }
     if (r.fouled) { this.opt.intro = 'Foul! Shot lost'; this.introLeft = 2.5; }
+    if (!this.opt.duel) this.hooks.onShotEnd(r.pocketed.length > 0 && !r.strikerFell);
     if (this.opt.duel) {
       this.opt.duel.afterShot(r);
       this.hooks.onDuelChange(this.opt.duel);
