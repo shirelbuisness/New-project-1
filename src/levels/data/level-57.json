@@ -1,0 +1,1 @@
+{"id":57,"title":"Courtiers","board":"square","shots":6,"difficulty":"medium","discs":[{"type":"queen","x":230,"y":181},{"type":"black","x":88,"y":167},{"type":"black","shy":true,"x":301,"y":261}],"crates":[{"x":210,"y":228,"w":62,"h":22}],"bumpers":[{"x":162,"y":215,"r":20}]}

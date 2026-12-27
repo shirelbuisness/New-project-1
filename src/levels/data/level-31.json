@@ -1,0 +1,1 @@
+{"id":31,"title":"Dodgems","board":"hexagon","shots":4,"difficulty":"easy","discs":[{"type":"black","shy":true,"x":280,"y":233},{"type":"white","x":148,"y":170}],"bumpers":[{"x":110,"y":277,"r":17},{"x":191,"y":258,"r":16}]}

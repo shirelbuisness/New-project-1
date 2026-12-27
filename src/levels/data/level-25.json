@@ -1,0 +1,1 @@
+{"id":25,"title":"Rooftop King","board":"square","shots":6,"difficulty":"medium","discs":[{"type":"black","king":true,"x":322,"y":181},{"type":"white","x":101,"y":93}],"hint":"The King is back","bumpers":[{"x":243,"y":280,"r":17},{"x":123,"y":187,"r":18}]}

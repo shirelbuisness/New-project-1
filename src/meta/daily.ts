@@ -1,4 +1,4 @@
-// A year of checked daily levels, made at build time by scripts/make-daily.ts.
+// A year of checked daily levels, made at build time by scripts/make-levels.ts.
 // The day picks one, so everyone gets the same level without a server.
 import type { LevelData } from '../levels/types.ts';
 

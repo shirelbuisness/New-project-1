@@ -1,0 +1,1 @@
+{"id":55,"title":"Summit","board":"hexagon","shots":4,"difficulty":"medium","discs":[{"type":"queen","x":153,"y":127},{"type":"black","king":true,"x":181,"y":234},{"type":"white","baby":true,"x":87,"y":101}],"puddles":[{"x":259,"y":127,"r":36},{"x":142,"y":191,"r":40}],"bumpers":[{"x":271,"y":186,"r":19}]}

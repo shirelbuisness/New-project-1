@@ -16,11 +16,14 @@ import { computeLayout, type Layout } from './render/layout.ts';
 import { paintScenery } from './render/scenery.ts';
 import { Match, STRIKER_ID, type ShotResult } from './rules/match.ts';
 import type { Duel } from './rules/duel.ts';
+import { TRICK_WORDS, trickOf } from './rules/tricks.ts';
 import type { Sound } from './sound/sound.ts';
 
 const SLOW_SECONDS = 0.5;
 const SLOW_SPEED = 0.22;
 const SHY_SECONDS = 2;
+/** How close the camera goes for the winning shot. */
+const ZOOM = 0.3;
 
 export interface StartOptions {
   level: LevelData;
@@ -48,6 +51,7 @@ export interface StartOptions {
 export interface GameHooks {
   onFirstShot(): void;
   onShot(): void;
+  onTrick(): void;
   /** A shot came to rest. */
   onShotEnd(pocketed: boolean): void;
   /** A friend fell for good, or survived a shot that was aimed at them. */
@@ -87,6 +91,8 @@ export class Game {
   private lastFrame = 0;
   private slowLeft = 0;
   private slowAt = -1;
+  private zoom = 0;
+  private zoomAt = { x: 180, y: 180 };
   private pocketsThisShot = 0;
   private willWin = false;
   private finished = false;
@@ -130,6 +136,7 @@ export class Game {
     this.events = [];
     this.seen = 0;
     this.slowLeft = 0;
+    this.zoom = 0;
     this.shyUsed = false;
     this.finished = false;
     this.finishTimer = -1;
@@ -303,6 +310,8 @@ export class Game {
     this.willWin = !this.opt.duel && future.status === 'won';
     const falls = ev.filter((e) => e.type === 'pocket' && e.id !== STRIKER_ID);
     this.slowAt = this.willWin ? Math.max(0, falls[falls.length - 1].t - SLOW_SECONDS * SLOW_SPEED * 0.75) : -1;
+    const last = falls[falls.length - 1];
+    if (this.willWin && last.type === 'pocket') this.zoomAt = this.match.world.arena.pockets[last.pocket];
     this.events = [];
     this.seen = 0;
     this.bank = 0;
@@ -348,6 +357,9 @@ export class Game {
       }
       this.trails();
     }
+    // Lean in on the winning pocket, then back out for the party.
+    const near = this.slowLeft > 0 && !this.calm ? 1 : 0;
+    this.zoom += (near - this.zoom) * Math.min(1, dt * 8);
     this.updateAiming(dt);
     this.updateCharacters(dt);
     this.fx.update(dt * (speed < 1 ? 0.5 : 1));
@@ -494,7 +506,9 @@ export class Game {
     this.pocketsThisShot++;
     this.fx.burst(p.x, p.y, 20 + 8 * this.pocketsThisShot);
     const praise = ['NICE!', 'DOUBLE!', 'TRIPLE!', 'WOW!'];
-    this.fx.word(praise[Math.min(praise.length, this.pocketsThisShot) - 1]);
+    const trick = this.opt.duel ? null : trickOf(this.events, id);
+    this.fx.word(trick && this.pocketsThisShot === 1 ? TRICK_WORDS[trick] : praise[Math.min(praise.length, this.pocketsThisShot) - 1]);
+    if (trick) this.hooks.onTrick();
     if (this.willWin && this.match.remaining === 0) {
       this.celebrate = 0;
       this.finishTimer = 1.05;
@@ -585,10 +599,22 @@ export class Game {
     const c = this.ctx, l = this.layout, m = this.match;
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.drawImage(this.scenery, 0, 0);
+    if (this.zoom > 0.01) {
+      const k = 1 + ZOOM * this.zoom;
+      const px = (l.boardX + this.zoomAt.x * l.unit) * l.dpr, py = (l.boardY + this.zoomAt.y * l.unit) * l.dpr;
+      c.drawImage(this.scenery, px * (1 - k), py * (1 - k), this.scenery.width * k, this.scenery.height * k);
+    }
     c.setTransform(l.dpr, 0, 0, l.dpr, 0, 0);
     c.save();
     c.translate(l.boardX, l.boardY);
     c.scale(l.unit, l.unit);
+    if (this.zoom > 0.01) {
+      // Scaling around the pocket itself keeps it where it is on the screen.
+      const k = 1 + ZOOM * this.zoom, p = this.zoomAt;
+      c.translate(p.x, p.y);
+      c.scale(k, k);
+      c.translate(-p.x, -p.y);
+    }
     if (this.shake > 0 && !this.calm) c.translate(Math.sin(this.time * 90) * this.shake, Math.cos(this.time * 77) * this.shake);
     const ratio = l.dpr * l.unit;
     this.fx.drawUnder(c);

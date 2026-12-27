@@ -1,5 +1,6 @@
 // Every screen outside the canvas: corner buttons, win and fail sheets, map,
 // settings and the duel score. Each function only builds what it is told to.
+import { TRICKS_PER_HINT } from '../rules/tricks.ts';
 import { WORLDS } from '../levels/worlds.ts';
 import { aimScore } from '../meta/aim.ts';
 import type { HatName } from '../render/hats.ts';
@@ -128,6 +129,7 @@ export function showMap(save: SaveData, today: number, lastLevel: number, a: Map
   const aim = aimScore(save.aim);
   openPage('Map', a.close,
     el('p', { class: 'aim' }, aim === null ? 'Sharpen your aim' : `Sharpen your aim: ${aim}% of your last ${save.aim.length} shots pocketed`),
+    el('p', { class: 'aim' }, `Trick shots: ${save.tricks}. Every ${TRICKS_PER_HINT} give you a hint`),
     el('div', { class: 'modes' },
       el('button', { class: 'mode play', onclick: () => a.play(next) }, `Play level ${next}`),
       FEATURES.daily && el('button', { class: 'mode', onclick: a.daily }, 'Daily challenge',

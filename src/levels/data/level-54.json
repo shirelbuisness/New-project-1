@@ -1,0 +1,1 @@
+{"id":54,"title":"Fog","board":"hexagon","shots":5,"difficulty":"medium","discs":[{"type":"white","x":125,"y":201},{"type":"black","x":102,"y":130},{"type":"white","baby":true,"x":141,"y":111}],"crates":[{"x":224,"y":213,"w":66,"h":22}],"puddles":[{"x":116,"y":172,"r":41}]}

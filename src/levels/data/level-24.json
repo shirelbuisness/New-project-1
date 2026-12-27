@@ -1,0 +1,1 @@
+{"id":24,"title":"Water tank","board":"square","shots":5,"difficulty":"medium","discs":[{"type":"black","x":247,"y":294},{"type":"white","x":45,"y":202},{"type":"black","x":173,"y":173}],"crates":[{"x":127,"y":268,"w":86,"h":22}],"bumpers":[{"x":266,"y":183,"r":15},{"x":98,"y":125,"r":18}]}

@@ -1,0 +1,1 @@
+{"id":49,"title":"Late night","board":"octagon","shots":5,"difficulty":"medium","discs":[{"type":"white","sleeping":true,"x":108,"y":108},{"type":"black","x":210,"y":242},{"type":"white","x":163,"y":167}],"pockets":[{"x":180,"y":40},{"x":40,"y":215},{"x":320,"y":215},{"x":54,"y":426},{"x":306,"y":426}],"bumpers":[{"x":275,"y":272,"r":16},{"x":99,"y":262,"r":18}]}

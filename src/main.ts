@@ -13,6 +13,7 @@ import { getLevel, LEVELS } from './levels/index.ts';
 import type { LevelData } from './levels/types.ts';
 import { WORLDS, worldOf } from './levels/worlds.ts';
 import { dailyLevel, dailyResult } from './meta/daily.ts';
+import { TRICKS_PER_HINT } from './rules/tricks.ts';
 import { dayLabel, dayNumber } from './meta/day.ts';
 import { NAME_SETS, namesForLevel } from './meta/names.ts';
 import { atStake, loseHeart } from './meta/hearts.ts';
@@ -54,6 +55,15 @@ const game = new Game(document.getElementById('game') as HTMLCanvasElement, soun
   onShot() {
     if (session.kind !== 'level' || save.atRisk !== null || !atStake(save, session.level.id)) return;
     save.atRisk = session.level.id;
+    writeSave(save);
+  },
+  onTrick() {
+    save.tricks++;
+    if (save.tricks % TRICKS_PER_HINT === 0) {
+      save.hints++;
+      ui.toast(`${TRICKS_PER_HINT} trick shots! +1 hint`, 2200);
+      offerHint();
+    }
     writeSave(save);
   },
   onRemember(name, what) { remember(save.memory, name, what); writeSave(save); },
@@ -298,6 +308,7 @@ function openMap(): void {
   sound.tap();
   if (!game.paused && game.match.status === 'playing' && game.match.shotsUsed > 0) record('level_quit', levelKey());
   game.pause();
+  ui.showHintButton(null);
   ui.showMap(save, dayNumber(), LAST_LEVEL, {
     // Closing the map after a finished level moves on instead of getting stuck.
     close: () => { if (game.match.status === 'playing') resume(); else startLevel(nextLevelId(save, LAST_LEVEL)); },
@@ -308,6 +319,7 @@ function openMap(): void {
 function resume(): void {
   ui.closePage();
   game.paused = false;
+  offerHint();
 }
 
 function openSettings(): void {

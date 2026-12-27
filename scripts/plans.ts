@@ -65,7 +65,7 @@ export const PLANS: Plan[] = [
     { title: 'Courtiers', discs: [q, b, shy], crates: 1, bumpers: 1 },
     { title: 'Tea with her', discs: [q, w, b] },
     { title: 'Royal nap', discs: [q, nap, baby], bumpers: 2 },
-    { title: 'Her Majesty', hint: 'Queen last, of course', discs: [q, king, shy, b], bumpers: 2, crates: 1 },
+    { title: 'Her Majesty', hint: 'Queen last, of course', discs: [q, king, b], bumpers: 1 },
   ]),
 ];
 

@@ -1,0 +1,1 @@
+{"id":45,"title":"Spice lord","board":"square","shots":6,"difficulty":"medium","discs":[{"type":"black","king":true,"sleeping":true,"x":184,"y":134},{"type":"white","x":320,"y":163},{"type":"black","x":170,"y":232}],"crates":[{"x":169,"y":265,"w":83,"h":22}],"puddles":[{"x":257,"y":224,"r":37},{"x":237,"y":217,"r":42}]}

@@ -1,0 +1,1 @@
+{"id":32,"title":"Pinball","board":"hexagon","shots":5,"difficulty":"medium","discs":[{"type":"white","x":184,"y":117},{"type":"black","x":157,"y":164},{"type":"white","x":238,"y":119}],"bumpers":[{"x":220,"y":180,"r":14},{"x":114,"y":188,"r":18},{"x":94,"y":273,"r":15}]}

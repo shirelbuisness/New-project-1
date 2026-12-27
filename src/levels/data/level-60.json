@@ -1,0 +1,1 @@
+{"id":60,"title":"Her Majesty","board":"square","shots":6,"difficulty":"medium","discs":[{"type":"queen","x":126,"y":298},{"type":"black","king":true,"x":68,"y":174},{"type":"black","x":108,"y":231}],"hint":"Queen last, of course","bumpers":[{"x":216,"y":273,"r":19}]}

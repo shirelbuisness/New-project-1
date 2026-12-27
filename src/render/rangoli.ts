@@ -23,7 +23,7 @@ export function drawRangoli(c: CanvasRenderingContext2D, size: number, world: nu
     c.rotate(((i % 5) / 5) * Math.PI * 2 + (ring % 2 ? Math.PI / 5 : 0));
     c.beginPath();
     petal(c, world, ring);
-    c.fillStyle = on ? PALETTES[world][ring] : 'rgba(61,18,89,0.35)';
+    c.fillStyle = on ? PALETTES[world % PALETTES.length][ring] : 'rgba(61,18,89,0.35)';
     c.fill();
     c.lineWidth = 2.5;
     c.strokeStyle = on ? '#ffffff' : 'rgba(255,255,255,0.4)';

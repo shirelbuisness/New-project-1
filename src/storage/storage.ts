@@ -34,12 +34,14 @@ export interface SaveData {
   aim: number[];
   /** Gold arrows to use when wanted; winning new levels earns more. */
   hints: number;
+  /** Trick shots made so far. */
+  tricks: number;
 }
 
 export function freshSave(): SaveData {
   return {
     stars: {}, fails: {}, bonus: [0, 0, 0, 0], bonusDay: {}, muted: false, vibration: true, hat: null,
-    winStreak: 0, superReady: false, daily: { lastDay: 0, streak: 0, forgivenDay: 0, results: {} }, seenTutorial: false, memory: {}, hearts: 3, atRisk: null, skipped: {}, aim: [], hints: 2,
+    winStreak: 0, superReady: false, daily: { lastDay: 0, streak: 0, forgivenDay: 0, results: {} }, seenTutorial: false, memory: {}, hearts: 3, atRisk: null, skipped: {}, aim: [], hints: 2, tricks: 0,
   };
 }
 

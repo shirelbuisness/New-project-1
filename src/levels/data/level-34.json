@@ -1,0 +1,1 @@
+{"id":34,"title":"Hall of mirrors","board":"hexagon","shots":5,"difficulty":"medium","discs":[{"type":"black","shy":true,"x":162,"y":267},{"type":"white","x":202,"y":240},{"type":"black","x":53,"y":212}],"crates":[{"x":221,"y":264,"w":50,"h":22}],"bumpers":[{"x":218,"y":187,"r":17},{"x":107,"y":202,"r":17}]}

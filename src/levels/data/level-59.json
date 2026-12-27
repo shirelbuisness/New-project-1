@@ -1,0 +1,1 @@
+{"id":59,"title":"Royal nap","board":"square","shots":6,"difficulty":"medium","discs":[{"type":"queen","x":171,"y":275},{"type":"white","sleeping":true,"x":315,"y":251},{"type":"white","baby":true,"x":210,"y":215}],"bumpers":[{"x":91,"y":272,"r":17},{"x":228,"y":253,"r":16}]}
