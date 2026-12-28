@@ -1,5 +1,5 @@
 // All sounds are made from scratch with the Web Audio API: no files and no
-// licences. Voices are a buzzing tone pushed through two "mouth" filters.
+// licences. Voices are soft, round tones that slide up and down.
 type Ctx = AudioContext | OfflineAudioContext;
 
 const rand = (a: number, b: number): number => a + Math.random() * (b - a);
@@ -7,12 +7,9 @@ const rand = (a: number, b: number): number => a + Math.random() * (b - a);
 interface Voice {
   /** Pitch over time: [seconds, Hz] pairs. */
   pitch: [number, number][];
-  /** Mouth shape over time: [seconds, first formant, second formant]. */
-  mouth: [number, number, number][];
   volume: number;
   length: number;
   wobble?: number;
-  breath?: number;
 }
 
 export class Sound {
@@ -105,33 +102,26 @@ export class Sound {
     if (this.muted || !this.ctx || !this.out) return;
     const ctx = this.ctx;
     const t = ctx.currentTime + delay;
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = 'sawtooth';
+    const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+    o.type = 'triangle';
     v.pitch.forEach(([at, hz], i) => i ? o.frequency.exponentialRampToValueAtTime(hz, t + at) : o.frequency.setValueAtTime(hz, t));
     if (v.wobble) {
       const lfo = ctx.createOscillator(), depth = ctx.createGain();
       lfo.frequency.value = 7;
-      depth.gain.value = v.wobble;
+      depth.gain.value = v.wobble * 0.5;
       lfo.connect(depth).connect(o.frequency);
       lfo.start(t);
       lfo.stop(t + v.length + 0.05);
     }
-    for (const k of [1, 2] as const) {
-      const f = ctx.createBiquadFilter(), fg = ctx.createGain();
-      f.type = 'bandpass';
-      f.Q.value = k === 1 ? 5 : 8;
-      fg.gain.value = k === 1 ? 1.4 : 0.8;
-      v.mouth.forEach((m, i) => i ? f.frequency.linearRampToValueAtTime(m[k], t + m[0]) : f.frequency.setValueAtTime(m[k], t));
-      o.connect(f).connect(fg).connect(g);
-    }
+    // Takes the edge off.
+    f.type = 'lowpass';
+    f.frequency.value = 2200;
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(v.volume, t + 0.03);
-    g.gain.setValueAtTime(v.volume, t + v.length * 0.7);
+    g.gain.exponentialRampToValueAtTime(v.volume * 0.6, t + 0.02);
     g.gain.exponentialRampToValueAtTime(0.0001, t + v.length);
-    g.connect(this.out);
+    o.connect(f).connect(g).connect(this.out);
     o.start(t);
     o.stop(t + v.length + 0.05);
-    if (v.breath) this.hiss(1800, 2600, 1, v.length, v.breath, delay, 0.03);
   }
 
   // Each disc has its own pitch `p` (about 0.8 to 1.3), so voices differ.
@@ -139,10 +129,11 @@ export class Sound {
   clack(strength: number): void {
     const k = Math.min(1, strength);
     if (k < 0.03) return;
-    const f = rand(900, 1250);
-    this.tone(f, f * 0.62, 0.06, 0.5 * k, 'triangle');
-    this.tone(f * 2.3, f * 1.9, 0.03, 0.18 * k);
-    this.hiss(rand(2200, 3200), 1500, 1.2, 0.035, 0.6 * k);
+    // A wooden knock, not a sharp click.
+    const f = rand(520, 640);
+    this.tone(f, f * 0.8, 0.07, 0.45 * k);
+    this.tone(f * 2.7, f * 2.5, 0.025, 0.1 * k);
+    this.hiss(1400, 900, 1.5, 0.02, 0.2 * k);
   }
 
   thud(strength: number): void {
@@ -157,21 +148,14 @@ export class Sound {
     this.hiss(700, 2400 + power * 1800, 0.9, 0.18, 0.12 + 0.2 * power);
   }
 
-  hum(p = 1): void {
-    const tunes = [[1, 1.25, 1.5], [1.5, 1.25, 1], [1, 1.5, 1.33], [1.2, 1.2, 1.5]];
-    tunes[this.pick('hum', tunes.length)].forEach((n, i) => this.voice({
-      pitch: [[0, 230 * p * n], [0.2, 235 * p * n]], mouth: [[0, 300, 800]], volume: 0.1, length: 0.22,
-    }, i * 0.23));
-  }
-
   hm(p = 1): void {
     const up = [1.35, 1.6, 1.2][this.pick('hm', 3)];
-    this.voice({ pitch: [[0, 210 * p], [0.1, 195 * p], [0.3, 210 * p * up]], mouth: [[0, 320, 900], [0.3, 420, 1100]], volume: 0.35, length: 0.32 });
+    this.voice({ pitch: [[0, 210 * p], [0.1, 195 * p], [0.3, 210 * p * up]], volume: 0.35, length: 0.32 });
   }
 
   gasp(p = 1): void {
     this.hiss(700 * p, 2400 * p, 2, 0.24, 0.5, 0, 0.12);
-    this.voice({ pitch: [[0, 420 * p], [0.16, 640 * p * rand(0.95, 1.1)]], mouth: [[0, 500, 1000], [0.16, 700, 1300]], volume: 0.22, length: 0.2 }, 0.03);
+    this.voice({ pitch: [[0, 420 * p], [0.16, 640 * p * rand(0.95, 1.1)]], volume: 0.22, length: 0.2 }, 0.03);
   }
 
   /** The rising panic squeal. Call every frame with 0 to 1; 0 is silence. */
@@ -191,24 +175,20 @@ export class Sound {
     }
     if (!this.squealNodes) {
       const osc = ctx.createOscillator(), gain = ctx.createGain(), lfo = ctx.createOscillator(), depth = ctx.createGain();
-      const f = ctx.createBiquadFilter();
-      osc.type = 'sawtooth';
-      osc.frequency.value = 500 * p;
-      f.type = 'bandpass';
-      f.frequency.value = 1500;
-      f.Q.value = 1.5;
-      lfo.frequency.value = 13;
-      depth.gain.value = 35;
+      osc.type = 'sine';
+      osc.frequency.value = 420 * p;
+      lfo.frequency.value = 7;
+      depth.gain.value = 9;
       gain.gain.value = 0;
       lfo.connect(depth).connect(osc.frequency);
-      osc.connect(f).connect(gain).connect(this.out);
+      osc.connect(gain).connect(this.out);
       osc.start();
       lfo.start();
       this.squealNodes = { osc, gain, lfo };
     }
     const t = ctx.currentTime;
-    this.squealNodes.osc.frequency.setTargetAtTime((480 + 620 * level) * p, t, 0.05);
-    this.squealNodes.gain.gain.setTargetAtTime(0.05 + 0.13 * level, t, 0.05);
+    this.squealNodes.osc.frequency.setTargetAtTime((420 + 260 * level) * p, t, 0.05);
+    this.squealNodes.gain.gain.setTargetAtTime(0.015 + 0.04 * level, t, 0.05);
   }
 
   waaah(p = 1): void {
@@ -217,7 +197,6 @@ export class Sound {
     const len = [0.8, 0.7, 0.9][n];
     this.voice({
       pitch: [[0, top * 0.8], [0.09, top], [len, top * 0.24]],
-      mouth: [[0, 400, 900], [0.1, 850, 1500], [len, 400, 800]],
       volume: 0.5, length: len, wobble: 28,
     });
     this.tone(rand(300, 360), 70, 0.22, 0.35, 'sine', len * 0.85);
@@ -228,21 +207,21 @@ export class Sound {
     const count = [4, 5, 3][n];
     for (let i = 0; i < count; i++) {
       const f = [520, 600, 450][n] * p * (1 - i * 0.05) * rand(0.97, 1.03);
-      this.voice({ pitch: [[0, f * 1.12], [0.08, f * 0.85]], mouth: [[0, 700, 1700]], volume: 0.3, length: 0.09, breath: 0.05 }, delay + i * 0.115);
+      this.voice({ pitch: [[0, f * 1.12], [0.08, f * 0.85]], volume: 0.3, length: 0.09 }, delay + i * 0.115);
     }
   }
 
   phew(p = 1): void {
     this.hiss(2600 * p, 700 * p, 1.6, 0.5, 0.4, 0, 0.05);
-    this.voice({ pitch: [[0, 430 * p], [0.35, 210 * p]], mouth: [[0, 400, 1300], [0.35, 320, 800]], volume: 0.2, length: 0.36 }, 0.05);
+    this.voice({ pitch: [[0, 430 * p], [0.35, 210 * p]], volume: 0.2, length: 0.36 }, 0.05);
   }
 
   snore(p = 1): void {
-    this.voice({ pitch: [[0, 85 * p], [0.6, 95 * p]], mouth: [[0, 280, 700], [0.6, 380, 900]], volume: 0.16, length: 0.65, wobble: 9, breath: 0.03 });
+    this.voice({ pitch: [[0, 85 * p], [0.6, 95 * p]], volume: 0.16, length: 0.65, wobble: 9 });
   }
 
   wake(p = 1): void {
-    this.voice({ pitch: [[0, 260 * p], [0.12, 620 * p], [0.3, 420 * p]], mouth: [[0, 400, 1200], [0.3, 750, 1600]], volume: 0.35, length: 0.32 });
+    this.voice({ pitch: [[0, 260 * p], [0.12, 620 * p], [0.3, 420 * p]], volume: 0.35, length: 0.32 });
   }
 
   boing(): void {

@@ -2,7 +2,7 @@
 // its squash and stretch. Knows nothing about drawing or physics.
 export type Mood =
   | 'calm' | 'suspicious' | 'scared' | 'falling' | 'laughing' | 'hit' | 'relieved'
-  | 'sleeping' | 'happy' | 'sad';
+  | 'sleeping' | 'happy' | 'sad' | 'angry';
 
 export interface Look { x: number; y: number }
 

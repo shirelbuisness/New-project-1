@@ -22,6 +22,7 @@ export function drawFace(c: CanvasRenderingContext2D, ch: Character, colors: Fac
     case 'sleeping': sleeping(c, ch, colors); break;
     case 'relieved': relieved(c, ch, colors); break;
     case 'sad': sad(c, ch, colors); break;
+    case 'angry': angry(c, ch, colors); break;
     default: awake(c, ch, colors);
   }
   if (ch.mood === 'hit') stars(c, ch);
@@ -450,4 +451,20 @@ function sad(c: CanvasRenderingContext2D, ch: Character, colors: FaceColors): vo
   brow(c, 0.36, -0.52, 0.09, colors.line);
   smile(c, 0.5, 0.22, -0.18, colors.line);
   sweat(c, 0.5, 0.2 + ((ch.time * 0.8) % 0.4), 0.12);
+}
+
+/** Out of the game and holding a grudge: heavy brows, gritted teeth. */
+function angry(c: CanvasRenderingContext2D, ch: Character, colors: FaceColors): void {
+  const fume = Math.sin(ch.time * 9) * 0.025;
+  for (const x of [-0.34, 0.34]) eye(c, x, -0.1, 0.25, 0.11, ch.look, 1 - ch.blink);
+  path(c, `M -0.68 ${-0.58 + fume} L -0.08 ${-0.26 + fume} M 0.68 ${-0.58 + fume} L 0.08 ${-0.26 + fume}`, null, colors.line, 0.15);
+  path(c, 'M -0.36 0.42 Q 0 0.26 0.36 0.42 L 0.34 0.62 Q 0 0.52 -0.34 0.62 Z', '#fff', INK, 0.06);
+  path(c, 'M -0.12 0.36 L -0.12 0.56 M 0.12 0.36 L 0.12 0.56', null, INK, 0.035);
+  // The comic sign for a temper.
+  c.save();
+  c.translate(0.72, -0.72);
+  const s = 1 + fume * 6;
+  c.scale(s, s);
+  path(c, 'M -0.24 -0.08 Q -0.08 -0.08 -0.08 -0.24 M 0.08 -0.24 Q 0.08 -0.08 0.24 -0.08 M 0.24 0.08 Q 0.08 0.08 0.08 0.24 M -0.08 0.24 Q -0.08 0.08 -0.24 0.08', null, '#ff1f3d', 0.1);
+  c.restore();
 }

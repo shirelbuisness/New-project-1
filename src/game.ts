@@ -78,6 +78,8 @@ export class Game {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly fx = new Effects();
   private chars: Character[] = [];
+  /** Friends already in a pocket, glaring down from the top of the screen. */
+  private glarers = new Map<number, { ch: Character; age: number }>();
   private falling: Falling[] = [];
   private drag: Drag | null = null;
   private pull = { x: 0, y: 0, len: 0 };
@@ -98,7 +100,6 @@ export class Game {
   private finished = false;
   private finishTimer = -1;
   private celebrate = -1;
-  private humTimer = 4;
   private snoreTimer = 1;
   private time = 0;
   private introLeft = 0;
@@ -131,6 +132,7 @@ export class Game {
     for (const d of this.match.discs) if (d.sleeping) this.chars[d.id].rest('sleeping');
     this.fx.clear();
     this.falling = [];
+    this.glarers.clear();
     this.drag = null;
     this.aim = null;
     this.events = [];
@@ -362,6 +364,7 @@ export class Game {
     this.zoom += (near - this.zoom) * Math.min(1, dt * 8);
     this.updateAiming(dt);
     this.updateCharacters(dt);
+    this.updateGlarers(dt);
     this.fx.update(dt * (speed < 1 ? 0.5 : 1));
     this.shake = Math.max(0, this.shake - dt * 30);
     for (const f of this.falling) f.age += dt;
@@ -423,12 +426,6 @@ export class Game {
     this.chars[STRIKER_ID].update(dt, 0, false, look, false);
     if (aiming) this.chars[STRIKER_ID].look = look;
 
-    this.humTimer -= dt;
-    if (this.humTimer < 0 && !aiming && !m.shooting && !this.finished) {
-      this.humTimer = 6 + Math.random() * 8;
-      const id = this.randomDisc();
-      if (id && !m.body(id).asleep) this.sound.hum(this.pitch(id));
-    }
     this.snoreTimer -= dt;
     if (this.snoreTimer < 0) {
       this.snoreTimer = 2.6;
@@ -438,6 +435,41 @@ export class Game {
         this.sound.snore(this.pitch(sleeper.id));
       }
     }
+  }
+
+  /** Everyone who is out for good, once they have finished dropping in. */
+  private updateGlarers(dt: number): void {
+    const out = this.match.fallen.filter((id) => !this.falling.some((f) => f.id === id));
+    for (const id of this.glarers.keys()) if (!out.includes(id)) this.glarers.delete(id);
+    for (const id of out) {
+      let g = this.glarers.get(id);
+      if (!g) {
+        g = { ch: new Character(), age: 0 };
+        g.ch.rest('angry');
+        this.glarers.set(id, g);
+      }
+      g.age += dt;
+      g.ch.update(dt, 0, false, { x: 0, y: 1 }, false);
+      g.ch.look = { x: 0, y: 1 };
+    }
+  }
+
+  /** A row on each side of the level number, filled from the middle outwards. */
+  private drawGlarers(c: CanvasRenderingContext2D): void {
+    // The party brings everybody back to the board.
+    if (this.celebrate >= 0.7) return;
+    const l = this.layout;
+    [...this.glarers].forEach(([id, g], i) => {
+      const side = i % 2 ? 1 : -1;
+      const x = l.centerX + side * (96 + 40 * Math.floor(i / 2)) * l.k;
+      const pop = Math.min(1, g.age / 0.25);
+      const r = 17 * l.k * (pop + 0.35 * Math.sin(pop * Math.PI));
+      if (r < 1) return;
+      drawDisc(c, {
+        gear: this.gear(id), skin: this.skin(id), x, y: l.ringY + 14 * l.k, r, ch: g.ch,
+        king: this.match.discs[id - 1].king,
+      }, 17 * l.k * l.dpr);
+    });
   }
 
   private trails(): void {
@@ -649,6 +681,7 @@ export class Game {
     if (this.opt.tutorial && !this.everShot && !this.drag) this.drawFinger(c);
     c.restore();
     drawHud(c, l, this.hud());
+    this.drawGlarers(c);
   }
 
   private hud() {

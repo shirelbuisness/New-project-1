@@ -42,3 +42,4 @@
 
 - QA pass (2026-12-27): super striker waits on the nine levels where it simulated as harder; damaged saves are repaired instead of crashing; see docs/QA_REPORT.md.
 - Retention (2026-12-28, Shirel asked what keeps players): daily boards made harder (95% -> 86% simulated); rangoli turned on as the thing being built from stars, shown on the winning screen with the next free hint; finishing a rangoli gives a hint. Left out on purpose: energy timers, fake near-misses, paid rescues.
+- Sound (2026-12-28, Shirel disliked the normal sound): voices are soft round tones instead of a buzzy wave, the aim squeal is a quiet whistle, the idle humming is gone, the disc clack is a wooden knock. Pocketed friends glare from beside the level number (Shirel's idea).
