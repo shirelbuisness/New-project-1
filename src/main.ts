@@ -21,7 +21,7 @@ import { aimScore, noteShot } from './meta/aim.ts';
 import { BONUS_AFTER, GIFT_EVERY, HINT_AFTER, SKIP_AFTER } from './meta/help.ts';
 import { Duel } from './rules/duel.ts';
 import type { Match } from './rules/match.ts';
-import { currentDailyStreak, updateDailyStreak, updateWinStreak, NO_SUPER_LEVELS } from './rules/streaks.ts';
+import { currentDailyStreak, updateDailyStreak, updateWinStreak, NO_SUPER_LEVELS, RANGOLI_POINTS, rangoliPoints } from './rules/streaks.ts';
 import { decodeLink, encodeLink, type GameLink } from './sharing/links.ts';
 import { makePicture, shareText } from './sharing/share.ts';
 import { Sound } from './sound/sound.ts';
@@ -170,6 +170,7 @@ function onWin(m: Match, lastDisc: number): void {
   const stars = m.stars;
   record('level_win', levelKey(), `${stars} stars, ${m.shotsUsed} shots`);
   const notes: string[] = [];
+  let art: Node | undefined, goal: string | undefined;
   const beat = session.link?.score;
   if (beat) {
     notes.push(m.shotsUsed < beat ? `You beat ${beat} ${beat === 1 ? 'shot' : 'shots'} with ${m.shotsUsed}!`
@@ -177,12 +178,13 @@ function onWin(m: Match, lastDisc: number): void {
   }
   if (kind === 'level') {
     const firstWin = !save.stars[level.id];
+    const world = WORLDS.indexOf(worldOf(level.id));
+    const before = rangoliPoints(save, world);
     save.stars[level.id] = Math.max(save.stars[level.id] ?? 0, stars);
     save.fails[level.id] = 0;
     delete save.skipped[level.id];
     save.atRisk = null;
     if (level.id === worldOf(level.id).last) save.hearts = 3;
-    const world = WORLDS.indexOf(worldOf(level.id));
     if (targetId !== null && m.fallen[0] === targetId && save.bonusDay[level.id] !== dayNumber()) {
       save.bonusDay[level.id] = dayNumber();
       save.bonus[world] = (save.bonus[world] ?? 0) + 1;
@@ -191,6 +193,17 @@ function onWin(m: Match, lastDisc: number): void {
     if (FEATURES.streaks) updateWinStreak(save, true, !failedHere);
     if (firstWin && Object.keys(save.stars).length % GIFT_EVERY === 0) { save.hints++; notes.unshift('Gift: +1 hint!'); }
     if (level.id === WORLDS[world].last && !save.hat) { save.hat = WORLDS[world].hat; notes.push('New hat for your striker!'); }
+    if (FEATURES.rangoli) {
+      // Show what is being built, and how close the next reward is.
+      const points = rangoliPoints(save, world);
+      const done = before < RANGOLI_POINTS && points === RANGOLI_POINTS;
+      if (done) save.hints++;
+      const missing = RANGOLI_POINTS - points;
+      const wins = GIFT_EVERY - (Object.keys(save.stars).length % GIFT_EVERY);
+      art = ui.rangoliArt(save, world);
+      goal = (done ? 'Rangoli complete! +1 hint' : missing ? `${missing} more ${missing === 1 ? 'star' : 'stars'} to finish this rangoli` : 'Rangoli complete!')
+        + (level.id === LAST_LEVEL ? '' : `\nFree hint in ${wins} new ${wins === 1 ? 'level' : 'levels'}`);
+    }
     const friend = names[lastDisc - 1];
     if (!notes.length && friend) notes.push(`${friend}: "${pickLine(friend, 'fell', save.memory)}"`);
   } else if (session.kind === 'daily') {
@@ -199,7 +212,9 @@ function onWin(m: Match, lastDisc: number): void {
       const best = save.daily.results[session.day];
       save.daily.results = { [session.day]: best ? Math.min(best, m.shotsUsed) : m.shotsUsed };
     }
-    if (!notes.length) notes.push(`Daily streak: ${currentDailyStreak(save, dayNumber())}`);
+    const streak = currentDailyStreak(save, dayNumber());
+    if (session.day === dayNumber()) goal = `Come back tomorrow for day ${streak + 1} of your streak`;
+    if (!notes.length) notes.push(`Daily streak: ${streak}`);
   }
   writeSave(save);
   ui.showHintButton(null);
@@ -214,7 +229,7 @@ function onWin(m: Match, lastDisc: number): void {
   const last = kind === 'level' && level.id === LAST_LEVEL;
   ui.showSheet({
     title: last ? 'You finished every level!' : titles[praise], text: notes.slice(0, 2).map((n) => (/[.!?"%]$/.test(n) ? n : `${n}.`)).join(' '), stars,
-    onStar: (i) => sound.star(i),
+    art, goal, onStar: (i) => sound.star(i),
     buttons: [
       kind === 'level' && !last ? { label: 'Next', look: 'big', onclick: goNext }
         : last && FEATURES.daily ? { label: 'Daily challenge', look: 'big', onclick: () => void startDaily() }

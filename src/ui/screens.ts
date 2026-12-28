@@ -49,7 +49,7 @@ export function hideSheet(): void { sheet?.remove(); sheet = null; }
 
 export interface SheetButton { label: string; look?: 'big' | 'turquoise'; onclick: () => void }
 
-export function showSheet(o: { title: string; text?: string; stars?: number; buttons: SheetButton[]; onStar?: (i: number) => void }): void {
+export function showSheet(o: { title: string; text?: string; art?: Node; goal?: string; stars?: number; buttons: SheetButton[]; onStar?: (i: number) => void }): void {
   hideSheet();
   let stars: HTMLElement | null = null;
   if (o.stars !== undefined) {
@@ -64,6 +64,7 @@ export function showSheet(o: { title: string; text?: string; stars?: number; but
   }
   sheet = el('div', { class: 'sheet', role: 'dialog', 'aria-label': o.title }, stars,
     el('h2', {}, o.title), o.text && el('p', {}, o.text),
+    (o.art || o.goal) && el('div', { class: 'goal' }, o.art, o.goal && el('p', {}, o.goal)),
     el('div', { class: 'actions' }, ...o.buttons.map((b) => el('button', { class: `btn ${b.look ?? ''}`, onclick: b.onclick }, b.label))));
   root.append(sheet);
 }
@@ -204,4 +205,12 @@ async function copyData(text: string): Promise<void> {
     page?.append(box);
     box.select();
   }
+}
+
+/** The world's rangoli as it stands, for the winning screen. */
+export function rangoliArt(save: SaveData, world: number): HTMLCanvasElement {
+  const points = rangoliPoints(save, world);
+  const canvas = el('canvas', { width: 192, height: 192, role: 'img', 'aria-label': `Rangoli, ${points} of ${RANGOLI_POINTS}` });
+  drawRangoli(canvas.getContext('2d')!, 192, world, points);
+  return canvas;
 }

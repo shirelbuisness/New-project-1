@@ -40,6 +40,7 @@ export function drawRangoli(c: CanvasRenderingContext2D, size: number, world: nu
 function petal(c: CanvasRenderingContext2D, world: number, ring: number): void {
   const far = [54, 78, 100][ring], near = [10, 40, 62][ring], w = [20, 24, 30][ring];
   const mid = (far + near) / 2;
+  world %= 4;
   if (world === 0) { // rounded lotus petals
     c.moveTo(0, -near); c.bezierCurveTo(w, -mid, w * 0.8, -far + 6, 0, -far); c.bezierCurveTo(-w * 0.8, -far + 6, -w, -mid, 0, -near);
   } else if (world === 1) { // circles, like a roundabout
