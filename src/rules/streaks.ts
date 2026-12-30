@@ -6,7 +6,7 @@ export const WINS_FOR_SUPER = 3;
 /** Points that complete one world's rangoli: 5 levels x 3 stars. */
 export const RANGOLI_POINTS = 15;
 /** Levels where the heavier striker makes winning harder (simulated), so the reward waits. */
-export const NO_SUPER_LEVELS = [10, 14, 15, 24, 25, 27, 35, 45, 54];
+export const NO_SUPER_LEVELS = [10, 13, 14, 15, 21, 24, 25, 27, 28, 35, 45, 54];
 
 /** Call when a level ends. `firstTry` = won without failing or restarting. */
 export function updateWinStreak(save: SaveData, won: boolean, firstTry: boolean): void {

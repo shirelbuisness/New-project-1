@@ -1,1 +1,1 @@
-{"id":13,"title":"Nap time","hint":"Shh... wake them first","board":"hexagon","shots":5,"difficulty":"easy","discs":[{"type":"white","sleeping":true,"x":316,"y":225},{"type":"black","x":119,"y":222}]}
+{"id":13,"title":"Nap time","hint":"Shh... wake them first","board":"hexagon","shots":4,"difficulty":"easy","discs":[{"type":"white","sleeping":true,"x":316,"y":225},{"type":"black","x":119,"y":222}]}

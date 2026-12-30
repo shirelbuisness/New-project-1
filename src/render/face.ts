@@ -257,8 +257,10 @@ function french(c: CanvasRenderingContext2D, ch: Character, colors: FaceColors, 
   if (!shocked && (face === 'brow' || face === 'sideeye')) foldedFan(c);
 
   if (shocked) {
-    oval(c, 0, 0.56, 0.17 + 0.07 * ch.fear, 0.21 + 0.09 * ch.fear, MOUTH, 0.05);
-    path(c, 'M -0.3 0.42 Q 0 0.28 0.3 0.42', null, '#d6123f', 0.1);
+    // Lipstick all the way round: a red stripe on top alone reads as a moustache.
+    const rx = 0.16 + 0.06 * ch.fear, ry = 0.19 + 0.08 * ch.fear;
+    oval(c, 0, 0.56, rx + 0.07, ry + 0.07, '#d6123f', 0.04);
+    oval(c, 0, 0.56, rx, ry, MOUTH, 0.035);
   } else if (face === 'tongue' || face === 'bored') {
     // Behind her fan.
     path(c, 'M 0 0.92 L -0.7 0.42 Q 0 0.08 0.7 0.42 Z', '#ff4f8b', INK, 0.06);

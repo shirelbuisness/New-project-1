@@ -1,1 +1,1 @@
-{"id":35,"title":"Ring master","board":"hexagon","shots":5,"difficulty":"medium","discs":[{"type":"black","king":true,"x":233,"y":220},{"type":"black","shy":true,"x":320,"y":238},{"type":"white","x":62,"y":267}],"bumpers":[{"x":116,"y":256,"r":19},{"x":271,"y":137,"r":18}]}
+{"id":35,"title":"Ring master","board":"hexagon","shots":4,"difficulty":"medium","discs":[{"type":"black","king":true,"x":233,"y":220},{"type":"black","shy":true,"x":320,"y":238},{"type":"white","x":62,"y":267}],"bumpers":[{"x":116,"y":256,"r":19},{"x":271,"y":137,"r":18}]}

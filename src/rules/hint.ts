@@ -23,6 +23,15 @@ function value(match: Match, shot: Shot): number {
 }
 
 export function findHint(match: Match, samples = 900): Hint | null {
+  const search = hintSearch(match, samples);
+  for (;;) {
+    const step = search.next();
+    if (step.done) return step.value;
+  }
+}
+
+/** The same search, handed out in small pieces so a slow phone does not freeze. */
+export function* hintSearch(match: Match, samples = 900): Generator<void, Hint | null> {
   const random = seeded(7 + match.shotsUsed);
   const { x1, x2 } = match.board.baseline;
   const tries: { x: number; a: number; p: number; v: number }[] = [];
@@ -30,12 +39,14 @@ export function findHint(match: Match, samples = 900): Hint | null {
     const x = x1 + random() * (x2 - x1), a = 5 + random() * 170, p = 30 + random() * 90;
     const v = value(match, make(x, a, p).shot);
     if (v > 0) tries.push({ x, a, p, v });
+    yield;
   }
   tries.sort((a, b) => b.v - a.v);
   let best: Hint | null = null, bestScore = 0;
   for (const t of tries.slice(0, 30)) {
     const score = [-3, -1.5, 0, 1.5, 3].reduce((n, off) => n + value(match, make(t.x, t.a + off, t.p).shot), 0);
     if (score > bestScore) { bestScore = score; best = make(t.x, t.a, t.p); }
+    yield;
   }
   return best;
 }

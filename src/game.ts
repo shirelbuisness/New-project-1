@@ -11,7 +11,7 @@ import type { Gear } from './render/hats.ts';
 import { Effects } from './render/effects.ts';
 import type { HatName } from './render/hats.ts';
 import { drawHud } from './render/hud.ts';
-import { findHint, type Hint } from './rules/hint.ts';
+import { hintSearch, type Hint } from './rules/hint.ts';
 import { computeLayout, type Layout } from './render/layout.ts';
 import { paintScenery } from './render/scenery.ts';
 import { Match, STRIKER_ID, type ShotResult } from './rules/match.ts';
@@ -22,6 +22,8 @@ import type { Sound } from './sound/sound.ts';
 const SLOW_SECONDS = 0.5;
 const SLOW_SPEED = 0.22;
 const SHY_SECONDS = 2;
+/** Milliseconds per frame spent looking for the golden arrow. */
+const HINT_BUDGET = 6;
 /** How close the camera goes for the winning shot. */
 const ZOOM = 0.3;
 
@@ -104,7 +106,7 @@ export class Game {
   private time = 0;
   private introLeft = 0;
   private everShot = false;
-  private hint: { shots: number; aim: Hint | null } | null = null;
+  private hint: { shots: number; aim: Hint | null; search: Generator<void, Hint | null> | null } | null = null;
   private shake = 0;
   private saidAim = new Set<number>();
   private aimedDisc: number | null = null;
@@ -174,6 +176,13 @@ export class Game {
     if (this.opt.coach || this.finished || this.match.status !== 'playing') return false;
     this.opt.coach = true;
     return true;
+  }
+
+  /** A level that has just ended counts at once, before anyone can walk away from it. */
+  settle(): void {
+    if (!this.finished || this.finishTimer <= 0) return;
+    this.finishTimer = -1;
+    this.finish();
   }
 
   setDuel(duel: Duel): void { this.opt.duel = duel; }
@@ -702,7 +711,12 @@ export class Game {
   /** Where to put the striker and which way to send it. The power is up to the player. */
   private drawHint(c: CanvasRenderingContext2D): void {
     const m = this.match;
-    if (this.hint?.shots !== m.shotsUsed) this.hint = { shots: m.shotsUsed, aim: findHint(m) };
+    if (this.hint?.shots !== m.shotsUsed) this.hint = { shots: m.shotsUsed, aim: null, search: hintSearch(m.clone()) };
+    // The arrow appears a moment later, and the game keeps moving meanwhile.
+    for (const until = performance.now() + HINT_BUDGET; this.hint.search && performance.now() < until;) {
+      const step = this.hint.search.next();
+      if (step.done) { this.hint.aim = step.value; this.hint.search = null; }
+    }
     const h = this.hint.aim;
     if (!h) return;
     const y = m.board.baseline.y;

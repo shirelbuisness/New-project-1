@@ -214,6 +214,7 @@ function onWin(m: Match, lastDisc: number): void {
     }
     const streak = currentDailyStreak(save, dayNumber());
     if (session.day === dayNumber()) goal = `Come back tomorrow for day ${streak + 1} of your streak`;
+    save.fails[0] = 0;
     if (!notes.length) notes.push(`Daily streak: ${streak}`);
   }
   writeSave(save);
@@ -322,6 +323,7 @@ async function askFriend(): Promise<void> {
 
 function openMap(): void {
   sound.tap();
+  game.settle();
   if (!game.paused && game.match.status === 'playing' && game.match.shotsUsed > 0) record('level_quit', levelKey());
   game.pause();
   ui.showHintButton(null);
