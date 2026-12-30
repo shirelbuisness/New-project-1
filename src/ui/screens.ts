@@ -1,5 +1,6 @@
 // Every screen outside the canvas: corner buttons, win and fail sheets, map,
 // settings and the duel score. Each function only builds what it is told to.
+import { adsAvailable } from '../ads/ads.ts';
 import { TRICKS_PER_HINT } from '../rules/tricks.ts';
 import { WORLDS } from '../levels/worlds.ts';
 import { aimScore } from '../meta/aim.ts';
@@ -37,11 +38,13 @@ export function setMuteIcon(muted: boolean): void {
 let hintButton: HTMLButtonElement | null = null;
 
 /** The gold arrow button; null hides it. */
-export function showHintButton(left: number | null, onHint: () => void = () => undefined): void {
+export function showHintButton(left: number | null, onHint: () => void = () => undefined, video = false): void {
   hintButton?.remove();
   hintButton = null;
   if (left === null) return;
-  hintButton = el('button', { class: 'hintbtn', onclick: onHint, disabled: left < 1 }, `Hint ${left}`);
+  // With no hints left, a video can buy one.
+  const watch = left < 1 && video;
+  hintButton = el('button', { class: 'hintbtn', onclick: onHint, disabled: left < 1 && !video }, watch ? 'Video: +1 hint' : `Hint ${left}`);
   root.append(hintButton);
 }
 
@@ -190,6 +193,7 @@ export function showSettings(save: SaveData, a: {
     el('button', { class: 'row', onclick: () => void copyData(a.data()) }, 'Copy play data'),
     el('div', { class: 'note' }, el('h2', {}, 'Privacy'),
       el('p', {}, 'Your progress and simple play counts stay on this device. We do not collect or send them.'),
+      adsAvailable() && el('p', {}, 'If you choose to watch a video, Google AdMob shows it and may collect information about your device.'),
       el('p', {}, 'Links you share contain only a level, a names set and a score. You choose who gets them.'),
       el('p', {}, 'The names on the discs are random. They are not taken from your contacts.')));
 }

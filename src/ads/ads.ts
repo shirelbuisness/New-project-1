@@ -1,18 +1,53 @@
-// PLACEHOLDER. Version 1 has no ads and no payments. A real provider can be
-// connected here later without touching the game (see MORNING.md first: the
-// rules for players under 18 must be checked before that).
-export type RewardKind = 'extra_shot' | 'hint';
+// Rewarded videos only: the player taps to watch one and gets a hint or keeps
+// their place. Nothing is ever shown on its own. Before real ads go live, the
+// rules for players under 18 must be checked (see docs/RELEASE_PLAN_HE.md).
+import { Capacitor } from '@capacitor/core';
 
-/** False until a provider exists, so the game shows no ad buttons. */
-export const adsAvailable = false;
+export type RewardKind = 'hint' | 'heart';
 
-/** Resolves to true only if the player watched the whole ad. */
-export async function showRewardedAd(_kind: RewardKind): Promise<boolean> { return false; }
+/** Google's public test ids. Real ones come from an AdMob account. */
+const TEST_UNIT = 'ca-app-pub-3940256099942544/5224354917';
+const unit = (): string => import.meta.env?.VITE_ADMOB_REWARDED || TEST_UNIT;
 
-/** Only between levels, only after level 10, never after a failure. */
-export function mayShowBetweenLevels(levelJustWon: number, removeAdsBought: boolean): boolean {
-  return adsAvailable && levelJustWon > 10 && !removeAdsBought;
+/** In the browser with #test, `window.fakeAds = true` stands in for a video. */
+const faked = (): boolean => (globalThis as { fakeAds?: boolean }).fakeAds === true;
+
+/** Videos exist only in the Android app. */
+export const adsAvailable = (): boolean => faked() || Capacitor.isNativePlatform();
+
+let ready: Promise<void> | null = null;
+let busy = false;
+
+/** Resolves to true only if the player watched enough to earn the reward. */
+export async function showRewardedAd(_kind: RewardKind): Promise<boolean> {
+  if (faked()) return true;
+  if (!adsAvailable() || busy) return false;
+  busy = true;
+  const listeners: { remove(): Promise<void> }[] = [];
+  try {
+    const { AdMob, MaxAdContentRating, RewardAdPluginEvents } = await import('@capacitor-community/admob');
+    const isTesting = unit() === TEST_UNIT;
+    // A failed start is forgotten, so the next tap tries again.
+    ready ??= AdMob.initialize({ initializeForTesting: isTesting, maxAdContentRating: MaxAdContentRating.General })
+      .catch((e: unknown) => { ready = null; throw e; });
+    await ready;
+    // npa: ads that are not tailored to the person.
+    await AdMob.prepareRewardVideoAd({ adId: unit(), isTesting, npa: true });
+    let earned = false;
+    let done: (value: boolean) => void = () => undefined;
+    const closed = new Promise<boolean>((resolve) => { done = resolve; });
+    listeners.push(
+      await AdMob.addListener(RewardAdPluginEvents.Rewarded, () => { earned = true; }),
+      await AdMob.addListener(RewardAdPluginEvents.Dismissed, () => done(earned)),
+      await AdMob.addListener(RewardAdPluginEvents.FailedToShow, () => done(false)),
+    );
+    // Closing early leaves this unresolved, so the Dismissed event decides.
+    void AdMob.showRewardVideoAd().catch(() => done(false));
+    return await closed;
+  } catch {
+    return false;
+  } finally {
+    busy = false;
+    for (const l of listeners) void l.remove();
+  }
 }
-export async function showBetweenLevelsAd(): Promise<void> { /* nothing yet */ }
-
-export async function buyRemoveAds(): Promise<boolean> { return false; }

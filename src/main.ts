@@ -2,7 +2,7 @@
 import './ui/style.css';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
-import { mayShowBetweenLevels, showBetweenLevelsAd } from './ads/ads.ts';
+import { adsAvailable, showRewardedAd } from './ads/ads.ts';
 import { readEvents, record } from './analytics/analytics.ts';
 import { CAST } from './characters/cast.ts';
 import { pickLine, remember } from './characters/memory.ts';
@@ -135,12 +135,20 @@ function launch(): void {
 
 function offerHint(): void {
   ui.showHintButton(session.kind === 'duel' ? null : save.hints, () => {
-    if (save.hints < 1 || !game.showHint()) return;
+    if (save.hints < 1) { void watchForHint(); return; }
+    if (!game.showHint()) return;
     sound.tap();
     save.hints--;
     writeSave(save);
     offerHint();
-  });
+  }, adsAvailable());
+}
+
+async function watchForHint(): Promise<void> {
+  if (!(await showRewardedAd('hint'))) { ui.toast('No video right now. Try later'); return; }
+  save.hints++;
+  writeSave(save);
+  offerHint();
 }
 
 function startLevel(id: number): void { begin({ kind: 'level', level: getLevel(id), names: todaysNames(), link: null }); }
@@ -254,7 +262,6 @@ function goNext(): void {
   const { level } = session;
   // Someone who came by a link continues from their own progress.
   const next = session.link ? nextLevelId(save, LAST_LEVEL) : level.id + 1;
-  if (mayShowBetweenLevels(level.id, false)) void showBetweenLevelsAd();
   startLevel(next);
 }
 
@@ -264,15 +271,13 @@ function onFail(m: Match, babyFell: boolean): void {
   save.fails[key] = (save.fails[key] ?? 0) + 1;
   failedHere = true;
   if (FEATURES.streaks && session.kind === 'level') updateWinStreak(save, false, false);
+  // Kept in case the last heart goes and a video wins the progress back.
+  const stars = { ...save.stars };
   const cost = session.kind === 'level' && atStake(save, key) ? loseHeart(save, key) : null;
   writeSave(save);
   record('level_fail', levelKey());
   if (cost?.restartAt) {
-    const from = cost.restartAt;
-    ui.showSheet({
-      title: 'Out of hearts!', text: `Back to level ${from}. You get 3 new hearts.`,
-      buttons: [{ label: 'Start again', look: 'big', onclick: () => startLevel(from) }],
-    });
+    outOfHearts(cost.restartAt, stars);
     return;
   }
   const buttons: ui.SheetButton[] = [{ label: 'Retry', look: 'big', onclick: retry }];
@@ -286,6 +291,24 @@ function onFail(m: Match, babyFell: boolean): void {
       + (cost ? `. ${save.hearts === 1 ? 'Last heart!' : `${save.hearts} hearts left`}` : ''),
     buttons,
   });
+}
+
+function outOfHearts(from: number, stars: typeof save.stars): void {
+  const buttons: ui.SheetButton[] = [{ label: 'Start again', look: 'big', onclick: () => startLevel(from) }];
+  if (adsAvailable()) buttons.push({ label: 'Watch a video, keep your place', look: 'turquoise', onclick: () => void watchForHeart(stars) });
+  ui.showSheet({ title: 'Out of hearts!', text: `Back to level ${from}. You get 3 new hearts.`, buttons });
+}
+
+/** Gives back the lost progress with one heart to go on with. */
+async function watchForHeart(stars: typeof save.stars): Promise<void> {
+  const level = session.level.id;
+  if (!(await showRewardedAd('heart'))) { ui.toast('No video right now. Try later'); return; }
+  // The player may have moved on while the video was loading.
+  if (session.level.id !== level || game.match.status === 'playing') return;
+  save.stars = stars;
+  save.hearts = 1;
+  writeSave(save);
+  retry();
 }
 
 // ---------- Sharing ----------
