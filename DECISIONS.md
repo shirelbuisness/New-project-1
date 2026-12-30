@@ -47,3 +47,4 @@
 - App icon: Shirel rejected the current one. Options were drawn; nothing changes until she picks. The splash screen is still the Capacitor default for the same reason.
 - Icon (2026-12-30): Shirel picked option 1, the haughty queen on maroon. Splash uses the same.
 - Ads (2026-12-30, Shirel: "we will do ads, maybe already now"): rewarded videos only, never shown on their own. A hint when none are left; after the last heart, keep your progress with one heart. Test ids only. minSdk raised 24 -> 26 for the AdMob plugin. Ads asked to be non-personalised and rated General. Under-18 rules still to be checked before real ids go in.
+- Android build (2026-12-30): Shirel approved the Android SDK terms in chat. All Capacitor packages aligned on version 8 (the Android project and Node 22 match it; 9 needs Node 24), so minSdk is back to 24. Debug APK only; a store build needs her signing key.
