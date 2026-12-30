@@ -12,8 +12,17 @@ const unit = (): string => import.meta.env?.VITE_ADMOB_REWARDED || TEST_UNIT;
 /** In the browser with #test, `window.fakeAds = true` stands in for a video. */
 const faked = (): boolean => (globalThis as { fakeAds?: boolean }).fakeAds === true;
 
-/** Videos exist only in the Android app. */
-export const adsAvailable = (): boolean => faked() || Capacitor.isNativePlatform();
+/**
+ * Off unless a build asks for ads: VITE_ADMOB_REWARDED holds the real ad unit,
+ * or VITE_ADS=test shows Google's test videos. So test ads can never reach a
+ * store build by accident.
+ */
+export const adsSwitchedOn = (env: Record<string, unknown>): boolean =>
+  env.VITE_ADS === 'test' || Boolean(env.VITE_ADMOB_REWARDED);
+
+/** Videos exist only in the Android app, and only when switched on. */
+export const adsAvailable = (): boolean =>
+  faked() || (Capacitor.isNativePlatform() && adsSwitchedOn(import.meta.env ?? {}));
 
 let ready: Promise<void> | null = null;
 let busy = false;
