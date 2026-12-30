@@ -15,9 +15,9 @@ Aim room = how far each scoring shot of the found solution can be off and still 
 | 8 | Think first | hard | yes | 3/6 | 7.3% | ±2° (need ±2°) | 61 | PASS |
 | 9 | Five pockets | medium | yes | 3/5 | 22.2% | ±4° (need ±2.5°) | 30 | PASS |
 | 10 | Royal guard | hard | yes | 3/5 | 8.2% | ±2° (need ±2°) | 57 | PASS |
-| 11 | Bazaar day | easy | yes | 2/4 | 31.4% | ±4° (need ±3°) | 20 | PASS |
+| 11 | Bazaar day | easy | yes | 2/3 | 31.4% | ±4° (need ±3°) | 20 | PASS |
 | 12 | Mind the crate | medium | yes | 2/4 | 10.2% | ±3° (need ±2.5°) | 34 | PASS |
-| 13 | Nap time | easy | yes | 3/5 | 12.4% | ±4° (need ±3°) | 30 | PASS |
+| 13 | Nap time | easy | yes | 3/4 | 12.4% | ±4° (need ±3°) | 30 | PASS |
 | 14 | Do not disturb | medium | yes | 3/5 | 7.3% | ±3° (need ±2.5°) | 56 | PASS |
 | 15 | Sleeping King | hard | yes | 5/8 | 10.8% | ±2° (need ±2°) | 67 | PASS |
 | 16 | Tight squeeze | easy | yes | 1/3 | 12.5% | ±3° (need ±3°) | 15 | PASS |
@@ -25,21 +25,21 @@ Aim room = how far each scoring shot of the found solution can be off and still 
 | 18 | The little one | medium | yes | 2/4 | 14.7% | ±3° (need ±2.5°) | 25 | PASS |
 | 19 | So shy | medium | yes | 3/5 | 16.4% | ±2.5° (need ±2.5°) | 38 | PASS |
 | 20 | Monsoon final | hard | yes | 4/6 | 20.1% | ±2.5° (need ±2°) | 48 | PASS |
-| 21 | Boing | easy | yes | 2/4 | 11.6% | ±3° (need ±3°) | 29 | PASS |
+| 21 | Boing | easy | yes | 2/3 | 11.6% | ±3° (need ±3°) | 29 | PASS |
 | 22 | Ping pong | medium | yes | 2/4 | 17.7% | ±2.5° (need ±2.5°) | 27 | PASS |
 | 23 | Washing day | easy | yes | 1/4 | 17.3% | ±3° (need ±3°) | 15 | PASS |
 | 24 | Water tank | medium | yes | 2/5 | 18.1% | ±2.5° (need ±2.5°) | 27 | PASS |
-| 25 | Rooftop King | medium | yes | 4/6 | 10.5% | ±2.5° (need ±2.5°) | 55 | PASS |
+| 25 | Rooftop King | medium | yes | 4/5 | 10.5% | ±2.5° (need ±2.5°) | 55 | PASS |
 | 26 | Warm up | easy | yes | 2/4 | 20.9% | ±5° (need ±3°) | 15 | PASS |
 | 27 | Little fielder | medium | yes | 2/4 | 18.5% | ±3° (need ±2.5°) | 25 | PASS |
-| 28 | Easy catch | easy | yes | 2/4 | 21.5% | ±3° (need ±3°) | 25 | PASS |
+| 28 | Easy catch | easy | yes | 2/3 | 21.5% | ±3° (need ±3°) | 25 | PASS |
 | 29 | Googly | medium | yes | 2/4 | 15.1% | ±2.5° (need ±2.5°) | 27 | PASS |
 | 30 | Final over | medium | yes | 3/5 | 31.2% | ±2.5° (need ±2.5°) | 38 | PASS |
 | 31 | Dodgems | easy | yes | 2/4 | 17.4% | ±4° (need ±3°) | 20 | PASS |
 | 32 | Pinball | medium | yes | 2/5 | 11.0% | ±2.5° (need ±2.5°) | 34 | PASS |
 | 33 | Candy floss | easy | yes | 2/4 | 30.7% | ±3° (need ±3°) | 25 | PASS |
 | 34 | Hall of mirrors | medium | yes | 3/5 | 25.3% | ±2.5° (need ±2.5°) | 38 | PASS |
-| 35 | Ring master | medium | yes | 3/5 | 36.7% | ±3° (need ±2.5°) | 35 | PASS |
+| 35 | Ring master | medium | yes | 3/4 | 36.7% | ±3° (need ±2.5°) | 35 | PASS |
 | 36 | Platform one | easy | yes | 2/4 | 15.9% | ±3° (need ±3°) | 25 | PASS |
 | 37 | Luggage | medium | yes | 2/4 | 11.1% | ±2.5° (need ±2.5°) | 33 | PASS |
 | 38 | Whistle | easy | yes | 2/5 | 10.3% | ±3° (need ±3°) | 34 | PASS |
@@ -52,17 +52,17 @@ Aim room = how far each scoring shot of the found solution can be off and still 
 | 45 | Spice lord | medium | yes | 4/6 | 8.7% | ±3° (need ±2.5°) | 60 | PASS |
 | 46 | Diyas | easy | yes | 2/4 | 15.7% | ±3° (need ±3°) | 25 | PASS |
 | 47 | Sparklers | medium | yes | 2/4 | 21.6% | ±2.5° (need ±2.5°) | 27 | PASS |
-| 48 | Sweet box | easy | yes | 2/4 | 24.3% | ±4° (need ±3°) | 20 | PASS |
+| 48 | Sweet box | easy | yes | 2/3 | 24.3% | ±4° (need ±3°) | 20 | PASS |
 | 49 | Late night | medium | yes | 3/5 | 15.6% | ±2.5° (need ±2.5°) | 38 | PASS |
 | 50 | Fireworks | medium | yes | 2/4 | 30.5% | ±2.5° (need ±2.5°) | 27 | PASS |
-| 51 | Fresh air | easy | yes | 2/4 | 24.3% | ±4° (need ±3°) | 20 | PASS |
+| 51 | Fresh air | easy | yes | 2/3 | 24.3% | ±4° (need ±3°) | 20 | PASS |
 | 52 | Pine trail | medium | yes | 2/4 | 21.8% | ±3° (need ±2.5°) | 25 | PASS |
 | 53 | Toy train | easy | yes | 2/4 | 31.9% | ±6° (need ±3°) | 10 | PASS |
 | 54 | Fog | medium | yes | 2/5 | 15.7% | ±2.5° (need ±2.5°) | 27 | PASS |
 | 55 | Summit | medium | yes | 2/4 | 19.6% | ±3° (need ±2.5°) | 25 | PASS |
 | 56 | Palace gate | easy | yes | 2/4 | 17.9% | ±3° (need ±3°) | 25 | PASS |
 | 57 | Courtiers | medium | yes | 3/6 | 17.0% | ±2.5° (need ±2.5°) | 38 | PASS |
-| 58 | Tea with her | easy | yes | 2/4 | 20.5% | ±3° (need ±3°) | 25 | PASS |
+| 58 | Tea with her | easy | yes | 2/3 | 20.5% | ±3° (need ±3°) | 25 | PASS |
 | 59 | Royal nap | medium | yes | 3/6 | 8.8% | ±4° (need ±2.5°) | 45 | PASS |
 | 60 | Her Majesty | medium | yes | 3/6 | 17.0% | ±2.5° (need ±2.5°) | 38 | PASS |
 
